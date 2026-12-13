@@ -43,3 +43,8 @@ yarn-error.*
 # Generated native folders (recreate with `npx expo prebuild`)
 /android
 /ios
+
+# Private project documents and local editor files (keep out of the public repo)
+chapter1.pdf.docx
+mockup.png.png
+*.code-workspace
