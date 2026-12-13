@@ -21,6 +21,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { auth, db } from './firebase';
 import { type PlanId, hasFeature } from './plans';
+import { notify } from './notify';
 import { activeScheduleEnd } from './schedules';
 import type { Member, Place } from './types';
 
@@ -56,7 +57,8 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LIVE_TASK, asyn
   const now = Date.now();
   const schedules = schedulesAllowed(plan) ? member.locationSchedules ?? [] : [];
   const scheduleEnd = activeScheduleEnd(schedules, member.timezone, now);
-  let until = member.liveUntil?.toMillis() ?? 0;
+  // Live sharing is Family Plus: if the plan changed (e.g. the trial ended), stop it.
+  let until = hasFeature(plan, 'liveLocation') ? member.liveUntil?.toMillis() ?? 0 : 0;
 
   if (until <= now && scheduleEnd === null) {
     // Nothing to share right now.
@@ -166,13 +168,8 @@ TaskManager.defineTask<{ eventType: Location.GeofencingEventType; region: Locati
     if (!tripId || !uid) return;
     const user = await getDoc(doc(db, 'users', uid));
     const circleId: string | undefined = user.data()?.circleId;
-    if (circleId) {
-      await updateDoc(doc(db, 'circles', circleId, 'trips', tripId), {
-        status: 'arrived',
-        arrivedAt: serverTimestamp(),
-      }).catch(() => {});
-    }
     await Location.stopGeofencingAsync(GEOFENCE_TASK).catch(() => {});
+    if (circleId) await finishTrip(circleId, tripId, 'arrived').catch(() => {});
   },
 );
 
@@ -219,6 +216,13 @@ export async function startTrip(
     arrivedAt: null,
     expectedBy: expectedInMinutes ? Timestamp.fromMillis(Date.now() + expectedInMinutes * 60_000) : null,
   });
+  await notify(circleId, notifyUids, {
+    type: 'trip',
+    title: `${me.displayName} is on the way 🚗`,
+    body: `${me.displayName} is heading to ${place.name}. You'll be told when they arrive.`,
+    url: '/safe-arrival',
+    subjectUid: me.uid,
+  }).catch(() => {});
   await Location.startGeofencingAsync(GEOFENCE_TASK, [
     {
       identifier: ref.id,
@@ -234,8 +238,22 @@ export async function startTrip(
 
 export async function finishTrip(circleId: string, tripId: string, status: 'arrived' | 'cancelled') {
   await Location.stopGeofencingAsync(GEOFENCE_TASK).catch(() => {});
-  await updateDoc(doc(db, 'circles', circleId, 'trips', tripId), {
+  const ref = doc(db, 'circles', circleId, 'trips', tripId);
+  const trip = (await getDoc(ref)).data();
+  if (!trip || trip.status !== 'active') return;
+  await updateDoc(ref, {
     status,
     arrivedAt: status === 'arrived' ? serverTimestamp() : null,
   });
+  const arrived = status === 'arrived';
+  await notify(circleId, trip.notifyUids ?? [], {
+    type: 'trip',
+    title: arrived ? `${trip.displayName} arrived safely ✅` : `${trip.displayName} cancelled their trip`,
+    body: arrived
+      ? `${trip.displayName} has arrived at ${trip.destinationName}.`
+      : `${trip.displayName} is no longer heading to ${trip.destinationName}.`,
+    url: '/safe-arrival',
+    subjectUid: trip.uid,
+    sms: arrived ? `${trip.displayName} arrived safely at ${trip.destinationName}.` : undefined,
+  }).catch(() => {});
 }

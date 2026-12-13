@@ -15,7 +15,7 @@ import { colors, font, radius, space } from '../../lib/theme';
  * testers and panelists can try both locked and unlocked states.
  */
 export default function Plans() {
-  const { circle, members } = useCircle();
+  const { circle, members, me } = useCircle();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -30,7 +30,7 @@ export default function Plans() {
     setNotice('');
     setBusy(trial ? 'trial' : id);
     try {
-      await setPlan(id, trial);
+      await setPlan(circle, me, id, trial);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setNotice(trial ? `Family Plus trial started: ${TRIAL_DAYS} days free (pilot mode).` : `Switched to ${PLANS[id].name} (pilot mode).`);
     } catch (e) {

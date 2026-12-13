@@ -9,6 +9,7 @@ import { setUpNotificationChannels } from '../lib/notifications';
 import { configureGoogleSignIn } from '../lib/googleSignIn';
 // Registers the background location tasks (Live location, Safe Arrival) at start-up.
 import '../lib/background';
+import '../lib/sweep';
 import { colors, font } from '../lib/theme';
 
 configureGoogleSignIn();

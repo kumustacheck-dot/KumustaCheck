@@ -95,6 +95,7 @@ export default function Notifications() {
 }
 
 function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: string; subject: Member | undefined }) {
+  const { circle, me } = useCircle();
   const [busy, setBusy] = useState(false);
   const look = LOOK[item.type] ?? LOOK.circle;
   const time = item.createdAt?.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) ?? '';
@@ -108,7 +109,7 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
     setBusy(true);
     try {
       await markNotificationHandled(uid, item.id);
-      await markCheckedOn(subject.uid);
+      await markCheckedOn(circle.id, me, subject);
     } catch (e) {
       Alert.alert('Could not update', friendlyError(e));
     } finally {

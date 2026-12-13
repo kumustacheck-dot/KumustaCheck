@@ -7,7 +7,8 @@ import { Body, Button, Card, EmptyState, Row, Screen, styles } from '../../compo
 import { MemberAvatar } from '../../components/family';
 import { LockedFeature, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
-import { sendTestSms, updateMyMember } from '../../lib/api';
+import { updateMyMember } from '../../lib/api';
+import { sendTestSms } from '../../lib/notify';
 import { relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { db } from '../../lib/firebase';
@@ -53,7 +54,7 @@ export default function SmsSettings() {
   async function test() {
     setBusy(true);
     try {
-      const sent = await sendTestSms();
+      const sent = await sendTestSms(circle.id, me);
       Alert.alert(sent ? 'Test SMS sent' : 'No SMS sent', sent ? 'It appears in the outbox below (pilot mode).' : 'Check your mobile number.');
     } catch (e) {
       Alert.alert('Could not send test', friendlyError(e));

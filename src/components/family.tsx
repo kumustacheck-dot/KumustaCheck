@@ -10,6 +10,8 @@ import { callMember } from '../lib/phone';
 import { checkInStatus, type CheckInStatus } from '../lib/status';
 import { colors, font, radius, space } from '../lib/theme';
 import type { Member, Post } from '../lib/types';
+import { useCircle } from '../context/SessionContext';
+import { useMomentMedia } from '../lib/media';
 
 // Soft avatar colours, one per member (stable by uid), as on the mockup.
 const AVATAR_COLORS = ['#3F7FBF', '#B0417A', '#2E7D32', '#8E5CC2', '#C25A12', '#00838F'];
@@ -171,6 +173,32 @@ export function VoicePlayer({ url, durationMs }: { url: string; durationMs?: num
   );
 }
 
+function MomentPhoto({ post, onError }: { post: Post; onError: () => void }) {
+  const { circle } = useCircle();
+  const { uri, failed } = useMomentMedia(circle.id, post.id, true);
+  const style = { width: '100%' as const, aspectRatio: post.aspectRatio || 4 / 3, borderRadius: radius.md, backgroundColor: colors.primarySoft };
+  if (failed) return null;
+  if (!uri) return <View style={style} accessibilityLabel="Loading photo" />;
+  return (
+    <Image
+      source={{ uri }}
+      style={style}
+      contentFit="cover"
+      transition={200}
+      onError={onError}
+      accessibilityLabel={`Photo from ${post.authorName}`}
+    />
+  );
+}
+
+function MomentVoice({ post }: { post: Post }) {
+  const { circle } = useCircle();
+  const { uri, failed } = useMomentMedia(circle.id, post.id, true);
+  if (failed) return <Text style={styles.hint}>This voice message couldn't be loaded.</Text>;
+  if (!uri) return <Text style={styles.hint}>Loading voice message…</Text>;
+  return <VoicePlayer url={uri} durationMs={post.durationMs} />;
+}
+
 export function PostCard({
   post,
   myUid,
@@ -221,17 +249,10 @@ export function PostCard({
 
       {post.text ? <Text style={styles.body}>{post.text}</Text> : null}
 
-      {post.type === 'photo' && post.mediaUrl && !imageFailed && (
-        <Image
-          source={{ uri: post.mediaUrl }}
-          style={{ width: '100%', aspectRatio: post.aspectRatio || 4 / 3, borderRadius: radius.md, backgroundColor: colors.primarySoft }}
-          contentFit="cover"
-          transition={200}
-          onError={() => setImageFailed(true)}
-          accessibilityLabel={`Photo from ${post.authorName}`}
-        />
+      {post.type === 'photo' && post.hasMedia && !imageFailed && (
+        <MomentPhoto post={post} onError={() => setImageFailed(true)} />
       )}
-      {post.type === 'voice' && post.mediaUrl && <VoicePlayer url={post.mediaUrl} durationMs={post.durationMs} />}
+      {post.type === 'voice' && post.hasMedia && <MomentVoice post={post} />}
 
       {post.type === 'location' && post.location && (
         <Pressable

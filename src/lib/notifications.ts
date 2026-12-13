@@ -9,7 +9,7 @@ import { parseTime } from './dates';
 
 const REMINDER_ID = 'daily-check-in-reminder';
 
-/** Android channels. Cloud Functions send to these channel ids. */
+/** Android channels. Pushes sent by family members' phones use these channel ids. */
 export const CHANNELS = {
   default: 'default',
   sos: 'sos',
@@ -81,11 +81,11 @@ function easProjectId(): string | undefined {
 }
 
 /**
- * Registers this device for push notifications sent by Cloud Functions
- * (through Expo's push service) and saves the token on the user's profile.
- * Returns the token, or null if push is unavailable here.
+ * Registers this device for push notifications (through Expo's push service)
+ * and saves the token on my member record, so family members' phones can send
+ * me alerts directly. Returns the token, or null if push is unavailable here.
  */
-export async function registerPushToken(uid: string): Promise<string | null> {
+export async function registerPushToken(circleId: string, uid: string): Promise<string | null> {
   if (!Device.isDevice) return null; // Emulators/simulators can't receive push.
   const projectId = easProjectId();
   if (!projectId) {
@@ -94,11 +94,11 @@ export async function registerPushToken(uid: string): Promise<string | null> {
   }
   if (!(await requestNotificationPermission())) return null;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  await updateDoc(doc(db, 'users', uid), { pushTokens: arrayUnion(token) });
+  await updateDoc(doc(db, 'circles', circleId, 'members', uid), { pushTokens: arrayUnion(token) });
   return token;
 }
 
-export async function unregisterPushToken(uid: string, token: string | null) {
+export async function unregisterPushToken(circleId: string, uid: string, token: string | null) {
   if (!token) return;
-  await updateDoc(doc(db, 'users', uid), { pushTokens: arrayRemove(token) }).catch(() => {});
+  await updateDoc(doc(db, 'circles', circleId, 'members', uid), { pushTokens: arrayRemove(token) }).catch(() => {});
 }

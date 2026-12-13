@@ -2,7 +2,9 @@
 
 A family safety check-in app for Filipino households. Each member taps a big **"I'm Okay"** button once a day; if a check-in is missed, the rest of the family circle is alerted so someone can call or visit.
 
-Built with **Expo (React Native, TypeScript)**, **React Native Firebase** (Auth, Firestore, Functions) and **Cloud Functions** for alerts.
+Built with **Expo (React Native, TypeScript)** and **React Native Firebase** (Auth, Firestore).
+
+> **This branch (`spark-plan`) runs on Firebase's free Spark plan:** no Cloud Functions and no Cloud Storage. The app itself sends notifications and checks for missed check-ins (see [How alerts work without a server](#how-alerts-work-without-a-server)). The version with Cloud Functions and Storage (Blaze plan) is on the `feature/app-phases-1-4` branch.
 
 - Package / bundle ID: `com.kumustacheck.app`
 - Firebase project: `kumustacheck-92693`
@@ -17,7 +19,7 @@ npm install
 
 ## Features
 
-Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (More → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks are enforced in the app **and** in the Firestore/Storage rules.
+Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (More → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
 
 | Feature | Plan | Status |
 |---|---|---|
@@ -29,9 +31,9 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | Routine Checklist, family updates (text), manual location sharing | Free | ✅ |
 | Notifications (bell icon) | Free | ✅ |
 | Choose a Plan (Screen 10), pilot plan switcher + 30-day trial | — | ✅ |
-| Kumusta Moments: photos and voice messages (30/month; unlimited on Premium) | Basic | ✅ Phase 2 |
+| Kumusta Moments: photos (resized) and voice messages up to 90 s (30/month; unlimited on Premium) | Basic | ✅ Phase 2 |
 | Comments and reactions (hearts) | Basic | ✅ Phase 2 |
-| Family calendar + milestone reminders (7:00 AM daily) | Basic | ✅ Phase 2 |
+| Family calendar + milestone reminders (7:00 AM, scheduled on each phone) | Basic | ✅ Phase 2 |
 | On-demand location (ask; the member approves each request) | Basic | ✅ Phase 2 |
 | Family Pulse: weekly check-in grid, highlights, Sunday 6 PM summary | Plus | ✅ Phase 3 |
 | Live location on a family map (1, 4 or 24 hours, then it turns off) | Plus | ✅ Phase 3 |
@@ -45,6 +47,8 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | Advanced activity reports: monthly per-member check-in rates, weekly trend, safety and activity totals, share as text | Premium | ✅ Phase 4 |
 | Priority support: in-app help requests marked priority; team replies from the Firebase console | Premium | ✅ Phase 4 |
 
+> Photos and voice messages are stored in Firestore (`circles/{id}/media`, under 1 MB each) because Cloud Storage needs the Blaze plan.
+
 ## Project layout
 
 ```
@@ -55,23 +59,22 @@ src/app/            Screens (Expo Router: every file is a route)
   notifications, sos, routines, compose, post/[id], calendar, event, history, settings/
 src/components/     Shared UI
 src/context/        SessionContext: signed-in user, circle and members (live)
-src/lib/            Firebase, data access (api.ts), plans, notifications, dates
-functions/          Cloud Functions (TypeScript): circles, notifications, missed-check-in sweep
-firestore.rules     Firestore security rules (incl. plan locks)
-storage.rules       Storage rules for Kumusta Moments media
+src/lib/            Firebase, data access (api.ts), notify.ts (inbox + push + simulated SMS),
+                    sweep.ts (missed check-ins and other alerts), plans, dates
+firestore.rules     Firestore security rules: membership, plan locks and member limits
 ```
 
 ## One-time setup
 
 ### 1. Firebase console (project `kumustacheck-92693`)
 
-1. **Create the Firestore database**: Build → Firestore Database → Create database, location **asia-southeast1 (Singapore)**, production mode.
-2. **Upgrade to the Blaze plan** (needed for Cloud Functions and Storage). Small usage stays within the free allowance.
-   Then **Build → Storage → Get started** (same region) for Kumusta Moments photos and voice messages.
-3. **Authentication → Sign-in method**: enable **Email/Password**, **Google** and **Phone**.
-4. **Add SHA fingerprints** for Android (Project settings → your Android app). Google and Phone sign-in need them. Get them from `npx eas-cli@latest credentials` (EAS builds) or `cd android && ./gradlew signingReport` (local builds).
-5. **Google Maps (Android)**: in Google Cloud console (same project) enable **Maps SDK for Android**, create an API key restricted to Android apps (`com.kumustacheck.app` + your SHA-1), and put it in `.env.local` as `GOOGLE_MAPS_ANDROID_API_KEY=...` (see `.env.example`; never commit it). For EAS builds, add it as an EAS environment variable. iOS uses Apple Maps and needs no key.
-6. **Download a fresh `google-services.json` and `GoogleService-Info.plist`** after steps 3–4, and replace the ones in the project root. Google sign-in reads its web client ID from `google-services.json`.
+The free **Spark** plan is enough: no card needed.
+
+1. **Create the Firestore database**: Build → Firestore Database → Create database, **Standard** edition, location **asia-southeast1 (Singapore)** (permanent), production mode. (`firebase.json` also pins this location.)
+2. **Authentication → Sign-in method**: enable **Email/Password**, **Google** and **Phone**. Under Phone, add **test phone numbers** (e.g. `+63 900 000 0001` / `123456`) for pilot testers: the free plan allows only a few real SMS codes per day.
+3. **Add SHA fingerprints** for Android (Project settings → your Android app). Google and Phone sign-in need them. Get them from `npx eas-cli@latest credentials` (EAS builds) or `cd android && ./gradlew signingReport` (local builds).
+4. **Google Maps (Android)**: in Google Cloud console (same project) enable **Maps SDK for Android**, create an API key restricted to Android apps (`com.kumustacheck.app` + your SHA-1), and put it in `.env.local` as `GOOGLE_MAPS_ANDROID_API_KEY=...` (see `.env.example`; never commit it). For EAS builds, add it as an EAS environment variable. iOS uses Apple Maps and needs no key.
+5. **Download a fresh `google-services.json` and `GoogleService-Info.plist`** after steps 2–3, and replace the ones in the project root. Google sign-in reads its web client ID from `google-services.json`.
 
 ### 2. Expo / EAS (push notifications and builds)
 
@@ -81,10 +84,10 @@ npx eas-cli@latest init          # adds extra.eas.projectId to app.json (enables
 npx eas-cli@latest credentials   # Android: upload an FCM V1 service-account key; iOS: let EAS manage the push key
 ```
 
-### 3. Deploy the backend
+### 3. Deploy the security rules and indexes
 
 ```bash
-firebase deploy --only firestore,storage,functions
+firebase deploy --only firestore
 ```
 
 ## Running the app
@@ -107,25 +110,31 @@ iOS builds need a Mac or EAS (`--platform ios`, requires an Apple Developer acco
 ```bash
 npm run typecheck
 npm run lint
-cd functions && npm run build
 ```
 
 ## SMS in pilot mode
 
-No SMS provider is connected and **no real texts are sent**. `functions/src/sms.ts` writes each text that would go out (160 characters max, to members with a mobile number who haven't turned SMS off) to `circles/{id}/smsOutbox`, and the app shows it under More → SMS alerts → *Simulated SMS outbox*. To go live later, implement `deliver()` in `sms.ts` with a provider (e.g. Semaphore) and set `SMS_MODE=live`.
+No SMS provider is connected and **no real texts are sent**. `src/lib/notify.ts` writes each text that would go out (160 characters max, to members with a mobile number who haven't turned SMS off) to `circles/{id}/smsOutbox`, and the app shows it under More → SMS alerts → *Simulated SMS outbox*. Real SMS would need a server (Blaze plan) so the provider's API key stays secret.
 
 ## Answering support requests
 
-Help requests are stored in `supportRequests` (Premium ones have `priority: true`). To answer one, open it in the Firebase console and set a `reply` field: the member is notified, and the status changes to `answered`.
+Help requests are stored in `supportRequests` (Premium ones have `priority: true`). To answer one, open it in the Firebase console, set a `reply` field and change `status` to `answered`. The member sees the reply under More → Help & support.
 
 ## Background location (Family Plus)
 
 Live location and Safe Arrival use background location, but **only** while a member has turned live sharing on (it stops automatically after 1, 4 or 24 hours), has a trip in progress, or has set location schedules (Premium: updates keep running at low power but are uploaded only inside the scheduled times). Android shows a notification the whole time. Google Play requires a background-location declaration and a short video in the Play Console before release, and Apple reviews the "Always" location reason. Both are already explained in the permission texts in `app.json`.
 
-## How missed check-ins work
+## How alerts work without a server
 
-Each member picks a daily check-in time (in their own time zone) and gets a local reminder then. Every 15 minutes, `missedCheckInSweep` looks for members who haven't checked in **60 minutes** after their time, and alerts the rest of the circle once that day. The grace period is `MISSED_GRACE_MINUTES` in `functions/src/time.ts` and `src/lib/status.ts`.
+Each member picks a daily check-in time (in their own time zone) and gets a local reminder then. Alerts that a server would normally send on a schedule are handled by the family's own phones (`src/lib/sweep.ts`):
 
-With **Smart Family Alerts** (Family Plus), `smartAlertsSweep` runs every 5 minutes: if nobody has checked in **or** tapped "I checked on…" 2 hours after the alert, the family is alerted again, and an SOS nobody has resolved after 10 minutes is sent again. `endExpiredTrials` moves circles back to Free when the 30-day pilot trial ends.
+- **When it runs:** whenever someone opens the app, every 5 minutes while it's open, and in the background (`expo-background-task`, about every 15 minutes, when Android/iOS allows it; battery saver or force-closing the app can delay or stop it).
+- **What it checks:** members who haven't checked in **60 minutes** after their time (`MISSED_GRACE_MINUTES` in `src/lib/status.ts`); with Family Plus, no follow-up 2 hours later, an SOS still open after 10 minutes, and the weekly Pulse (Sunday 6 PM); with Premium, trips not finished by their expected time; and the end of the 30-day pilot trial.
+- **Sent once:** the phone that finds an alert first "claims" it in a Firestore transaction, so the family doesn't get duplicates.
+- **Push notifications** go phone-to-phone through Expo's push service, using the push tokens saved on each member's record.
+
+**Limitation:** if every family phone is off or the app is blocked from running in the background, a missed check-in is only noticed the next time someone opens the app. For a pilot this is fine; for a real launch, the Blaze version (`feature/app-phases-1-4`) runs these checks on a server.
+
+**Free-plan quotas:** 50,000 database reads and 20,000 writes per day, and 1 GiB stored. A pilot with a handful of families stays well inside them.
 
 > KumustaCheck is a family notification tool, not an emergency or medical monitoring service.

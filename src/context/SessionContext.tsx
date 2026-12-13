@@ -9,6 +9,7 @@ import {
   scheduleDailyReminder,
   unregisterPushToken,
 } from '../lib/notifications';
+import { unregisterBackgroundSweep } from '../lib/sweep';
 import type { Circle, Member, UserProfile } from '../lib/types';
 
 interface Session {
@@ -59,17 +60,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const profile = profileReady ? profileSnap!.value : null;
   const circleId = profile?.circleId ?? null;
 
-  // Push token, once a profile document exists to store it on.
-  const hasProfile = profile != null;
-  useEffect(() => {
-    if (!uid || !hasProfile) return;
-    registerPushToken(uid)
-      .then((t) => {
-        pushToken.current = t;
-      })
-      .catch((e) => console.warn('Push registration failed', e));
-  }, [uid, hasProfile]);
-
   // circles/{circleId} and its members
   useEffect(() => {
     if (!circleId) return;
@@ -101,6 +91,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
   const me = useMemo(() => members.find((m) => m.uid === uid) ?? null, [members, uid]);
 
+  // Push token, saved on my member record once I'm in a circle.
+  const hasMe = me != null;
+  useEffect(() => {
+    if (!uid || !circleId || !hasMe) return;
+    registerPushToken(circleId, uid)
+      .then((t) => {
+        pushToken.current = t;
+      })
+      .catch((e) => console.warn('Push registration failed', e));
+  }, [uid, circleId, hasMe]);
+
   // Keep the local daily reminder in step with my check-in time.
   const myCheckInTime = me?.checkInTime;
   useEffect(() => {
@@ -117,9 +118,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       members,
       me,
       signOut: async () => {
-        if (uid) await unregisterPushToken(uid, pushToken.current);
+        if (uid && circleId) await unregisterPushToken(circleId, uid, pushToken.current);
         pushToken.current = null;
         await cancelDailyReminder();
+        await unregisterBackgroundSweep().catch(() => {});
         await GoogleSignin.signOut().catch(() => {});
         await fbSignOut(auth);
       },

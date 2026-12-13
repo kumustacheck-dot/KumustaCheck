@@ -28,7 +28,7 @@ export default function Members() {
   function confirmLeave() {
     const others = members.length - 1;
     const warning =
-      me.role === 'owner' && others > 0
+      circle.ownerId === me.uid && others > 0
         ? 'Another member will become the circle owner.'
         : others === 0
           ? 'You are the only member, so the circle will be deleted.'
@@ -41,7 +41,7 @@ export default function Members() {
         onPress: async () => {
           setBusy(true);
           try {
-            await leaveCircle();
+            await leaveCircle(circle, me);
           } catch (e) {
             setError(friendlyError(e));
             setBusy(false);
@@ -93,7 +93,7 @@ export default function Members() {
                 {m.uid === me.uid ? ' (you)' : ''}
               </Text>
               <Text style={styles.hint}>
-                {m.role === 'owner' ? 'Circle owner · ' : ''}Checks in at {formatTime(m.checkInTime)}
+                {m.uid === circle.ownerId ? 'Circle owner · ' : ''}Checks in at {formatTime(m.checkInTime)}
                 {m.phoneNumber ? `\n${formatPhone(m.phoneNumber)}` : '\nNo mobile number yet'}
               </Text>
             </View>

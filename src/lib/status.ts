@@ -3,7 +3,7 @@ import type { Member } from './types';
 
 /**
  * Minutes after a member's check-in time before the family is alerted.
- * Must match MISSED_GRACE_MINUTES in functions/src/time.ts.
+ * Used by the missed-check-in check in src/lib/sweep.ts.
  */
 export const MISSED_GRACE_MINUTES = 60;
 

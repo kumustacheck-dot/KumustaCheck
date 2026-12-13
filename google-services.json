@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "582677345390",
+    "firebase_url": "https://kumustacheck-92693-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "kumustacheck-92693",
     "storage_bucket": "kumustacheck-92693.firebasestorage.app"
   },
@@ -12,7 +13,12 @@
           "package_name": "com.kumustacheck.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "582677345390-ike106j487e633icfak4u6e0kpo3utm3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyANSkGjA-rr8FEXEUA7Eb5vyDVTcvI0a48"
@@ -20,7 +26,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "582677345390-ike106j487e633icfak4u6e0kpo3utm3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "582677345390-n5dvt4tf85eeje29gpf0r1md6384a380.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.kumustacheck.app"
+              }
+            }
+          ]
         }
       }
     }

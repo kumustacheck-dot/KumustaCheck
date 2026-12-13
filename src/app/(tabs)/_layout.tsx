@@ -1,11 +1,18 @@
 import { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { Pressable, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
+import { AppState, Pressable, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HeaderBell } from '../../components/HeaderBell';
 import type { IconName } from '../../components/ui';
 import { useCircle } from '../../context/SessionContext';
+import { collection } from '@react-native-firebase/firestore';
 import { syncLiveSharing } from '../../lib/background';
+import { syncCalendarReminders } from '../../lib/calendarReminders';
+import { db } from '../../lib/firebase';
+import { hasFeature } from '../../lib/plans';
+import { registerBackgroundSweep, runSweep } from '../../lib/sweep';
+import type { CalendarEvent } from '../../lib/types';
+import { useLiveQuery } from '../../lib/useLiveQuery';
 import { colors, font } from '../../lib/theme';
 
 function icon(name: IconName, activeName: IconName) {
@@ -61,6 +68,36 @@ export default function TabsLayout() {
   useEffect(() => {
     syncLiveSharing(me, circle.plan).catch(() => {});
   }, [me, circle.plan]);
+
+  // No server on the free plan: this phone helps check for missed check-ins
+  // and other family alerts while the app is open, and in the background.
+  const circleId = circle.id;
+  useEffect(() => {
+    registerBackgroundSweep().catch(() => {});
+    runSweep(circleId).catch(() => {});
+    const timer = setInterval(() => runSweep(circleId).catch(() => {}), 5 * 60 * 1000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') runSweep(circleId).catch(() => {});
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [circleId]);
+
+  // Family calendar reminders (Family Basic) as local notifications on this phone.
+  const calendarOn = hasFeature(circle.plan, 'milestoneReminders');
+  const events = useLiveQuery<CalendarEvent>(
+    calendarOn ? collection(db, 'circles', circleId, 'events') : null,
+    `tab-events:${circleId}:${calendarOn}`,
+  );
+  const eventsKey = events.data.map((e) => `${e.id}:${e.date}:${e.time ?? ''}:${e.title}`).join('|');
+  useEffect(() => {
+    if (events.loading) return;
+    syncCalendarReminders(events.data, calendarOn).catch(() => {});
+    // eventsKey captures the parts of events.data that matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventsKey, calendarOn, events.loading]);
 
   return (
     <Tabs

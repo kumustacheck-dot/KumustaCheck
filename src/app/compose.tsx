@@ -19,7 +19,15 @@ import { MOMENTS_PER_MONTH, hasFeature } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
 
 const MAX_LENGTH = 500;
-const MAX_VOICE_MS = 2 * 60 * 1000;
+// Moments are stored in the database (Spark plan, no Storage), so voice
+// messages are recorded small: mono, 32 kbps, up to 90 seconds (~360 KB).
+const MAX_VOICE_MS = 90 * 1000;
+const VOICE_PRESET = {
+  ...RecordingPresets.HIGH_QUALITY,
+  sampleRate: 22050,
+  numberOfChannels: 1,
+  bitRate: 32000,
+};
 
 type Mode = 'text' | 'photo' | 'voice';
 
@@ -155,7 +163,7 @@ function PhotoPicker({ media, onChange }: { media: MomentMedia | null; onChange:
 }
 
 function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChange: (m: MomentMedia | null) => void }) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(VOICE_PRESET);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
@@ -223,7 +231,7 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
           ? `Recording… ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} (tap to stop)`
           : media
             ? 'Listen back, or tap to record again'
-            : 'Tap to record (up to 2 minutes)'}
+            : 'Tap to record (up to 90 seconds)'}
       </Text>
       {media && !recording && (
         <View style={{ alignSelf: 'stretch' }}>

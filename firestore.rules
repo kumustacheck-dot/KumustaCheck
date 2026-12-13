@@ -1,19 +1,29 @@
 rules_version = '2';
 
-// KumustaCheck security rules.
-// - circles/{id} and inviteCodes are written only by Cloud Functions.
-// - Members of a circle can read everything in it; each member can only write
-//   as themselves, and only the fields the app needs.
+// KumustaCheck security rules — free Firebase (Spark) plan version.
+//
+// There is no server: the app writes everything itself, so these rules are
+// what keeps each family's data safe and each plan's limits real.
+// - Members of a circle can read everything in it.
+// - Each member writes only as themselves, and only the fields the app needs.
+// - Joining needs the circle's invite code; each plan's member limit is enforced here.
+// - Alerts (missed check-ins, escalations, SOS reminders, overdue trips) are
+//   "claimed" by whichever family phone sends them, using narrow updates below.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---- Helpers -----------------------------------------------------------
 
     function signedIn() {
       return request.auth != null;
     }
 
+    function circlePath(circleId) {
+      return /databases/$(database)/documents/circles/$(circleId);
+    }
+
     function isMember(circleId) {
-      return signedIn()
-        && request.auth.uid in get(/databases/$(database)/documents/circles/$(circleId)).data.memberIds;
+      return signedIn() && request.auth.uid in get(circlePath(circleId)).data.memberIds;
     }
 
     function changedOnly(fields) {
@@ -28,8 +38,28 @@ service cloud.firestore {
       return value is string && value.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
     }
 
+    function isDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isPhone(value) {
+      return value == null || (value is string && value.matches('^\\+[0-9]{8,15}$'));
+    }
+
+    function isLocation(value) {
+      return value == null
+        || (value is map
+          && value.keys().hasOnly(['latitude', 'longitude', 'accuracy'])
+          && value.latitude is number && value.longitude is number);
+    }
+
     function circlePlan(circleId) {
-      return get(/databases/$(database)/documents/circles/$(circleId)).data.plan;
+      return get(circlePath(circleId)).data.plan;
+    }
+
+    // Plan member limits (Table 1.1). Keep in step with src/lib/plans.ts.
+    function maxMembers(plan) {
+      return {'free': 2, 'basic': 4, 'plus': 6, 'premium': 10}[plan];
     }
 
     // Family Basic and above: Moments, comments & reactions, calendar, on-demand location.
@@ -53,45 +83,166 @@ service cloud.firestore {
         || (value is timestamp && value > request.time && value <= request.time + duration.value(25, 'h') && hasPlus(circleId));
     }
 
-    function isPhone(value) {
-      return value == null || (value is string && value.matches('^\\+[0-9]{8,15}$'));
-    }
-
-    function isLocation(value) {
-      return value == null
-        || (value is map
-          && value.keys().hasOnly(['latitude', 'longitude', 'accuracy'])
-          && value.latitude is number && value.longitude is number);
-    }
-
     // ---- Users -------------------------------------------------------------
+
+    // circleId may only point at a circle the user is (now) a member of, or be cleared.
+    function isOwnCircleId(value) {
+      return value == null
+        || (value is string && request.auth.uid in getAfter(circlePath(value)).data.memberIds);
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'phoneNumber', 'pushTokens', 'createdAt'])
-        && isShortString(request.resource.data.displayName, 60);
-      // circleId is managed by Cloud Functions (create/join/leave circle).
-      allow update: if signedIn() && request.auth.uid == uid
-        && changedOnly(['displayName', 'email', 'phoneNumber', 'pushTokens', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'phoneNumber', 'createdAt', 'circleId'])
         && isShortString(request.resource.data.displayName, 60)
-        && isPhone(request.resource.data.get('phoneNumber', null));
+        && isPhone(request.resource.data.get('phoneNumber', null))
+        && isOwnCircleId(request.resource.data.get('circleId', null));
+      allow update: if signedIn() && request.auth.uid == uid
+        && changedOnly(['displayName', 'email', 'phoneNumber', 'createdAt', 'circleId'])
+        && isShortString(request.resource.data.displayName, 60)
+        && isPhone(request.resource.data.get('phoneNumber', null))
+        && (request.resource.data.get('circleId', null) == resource.data.get('circleId', null)
+            || isOwnCircleId(request.resource.data.get('circleId', null)));
 
+      // Inbox. Family members' phones add notices; only the owner reads them.
       match /notifications/{notificationId} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow update: if signedIn() && request.auth.uid == uid && changedOnly(['read', 'handled']);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'circleId', 'fromUid', 'url', 'subjectUid',
+                                                    'read', 'handled', 'createdAt'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.circleId is string
+          // Sender and recipient must be in the same family circle.
+          && request.auth.uid in get(circlePath(request.resource.data.circleId)).data.memberIds
+          && uid in get(circlePath(request.resource.data.circleId)).data.memberIds
+          && isShortString(request.resource.data.title, 120)
+          && request.resource.data.body is string && request.resource.data.body.size() <= 500
+          && request.resource.data.read == false
+          && request.resource.data.handled == false
+          && request.resource.data.createdAt == request.time;
       }
     }
 
+    // ---- Invite codes ------------------------------------------------------
+    // Anyone signed in may look up a code they were given (but not list codes).
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['circleId'])
+        && getAfter(circlePath(request.resource.data.circleId)).data.inviteCode == code
+        && getAfter(circlePath(request.resource.data.circleId)).data.ownerId == request.auth.uid;
+      // Deleted together with the circle by its last member.
+      allow delete: if signedIn()
+        && get(circlePath(resource.data.circleId)).data.inviteCode == code
+        && get(circlePath(resource.data.circleId)).data.memberIds == [request.auth.uid];
+    }
+
     // ---- Family circles ----------------------------------------------------
+
     match /circles/{circleId} {
       allow read: if isMember(circleId);
 
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'ownerId', 'plan', 'inviteCode', 'memberIds', 'trialEndsAt', 'createdAt'])
+        && isShortString(request.resource.data.name, 60)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.plan == 'free'
+        && request.resource.data.trialEndsAt == null
+        && request.resource.data.inviteCode is string && request.resource.data.inviteCode.size() == 6
+        && getAfter(/databases/$(database)/documents/inviteCodes/$(request.resource.data.inviteCode)).data.circleId == circleId
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if signedIn() && (isJoining() || isLeaving() || isPlanChange() || isCounterUpdate());
+
+      // The last member leaving deletes the circle.
+      allow delete: if signedIn() && resource.data.memberIds == [request.auth.uid];
+
+      // Join: add only yourself, with the invite code, within the plan's member limit.
+      function isJoining() {
+        let before = resource.data.memberIds;
+        let after = request.resource.data.memberIds;
+        return !(request.auth.uid in before)
+          && changedOnly(['memberIds'])
+          && after.hasAll(before)
+          && after.size() == before.size() + 1
+          && request.auth.uid in after
+          && after.size() <= maxMembers(resource.data.plan)
+          && getAfter(/databases/$(database)/documents/circles/$(circleId)/members/$(request.auth.uid)).data.joinCode
+               == resource.data.inviteCode;
+      }
+
+      // Leave: remove only yourself; an owner who leaves hands ownership to a remaining member.
+      function isLeaving() {
+        let before = resource.data.memberIds;
+        let after = request.resource.data.memberIds;
+        return request.auth.uid in before
+          && changedOnly(['memberIds', 'ownerId'])
+          && before.hasAll(after)
+          && after.size() == before.size() - 1
+          && !(request.auth.uid in after)
+          && ((request.resource.data.ownerId == resource.data.ownerId && resource.data.ownerId != request.auth.uid)
+              || (resource.data.ownerId == request.auth.uid && request.resource.data.ownerId in after));
+      }
+
+      // Pilot mode: any member may switch plans (no payment), if the family fits the plan.
+      function isPlanChange() {
+        let d = request.resource.data;
+        return request.auth.uid in resource.data.memberIds
+          && changedOnly(['plan', 'planChangedBy', 'planChangedAt', 'trialEndsAt'])
+          && d.plan in ['free', 'basic', 'plus', 'premium']
+          && resource.data.memberIds.size() <= maxMembers(d.plan)
+          && d.planChangedBy == request.auth.uid
+          && d.planChangedAt == request.time
+          && (d.trialEndsAt == null
+              || (d.plan == 'plus' && d.trialEndsAt is timestamp
+                  && d.trialEndsAt > request.time + duration.value(29, 'd')
+                  && d.trialEndsAt < request.time + duration.value(31, 'd')));
+      }
+
+      // Monthly Moments / SMS counters and the weekly Pulse claim.
+      function isCounterUpdate() {
+        return request.auth.uid in resource.data.memberIds
+          && changedOnly(['momentCounts', 'smsCounts', 'lastPulseDate'])
+          && request.resource.data.get('momentCounts', {}) is map
+          && request.resource.data.get('smsCounts', {}) is map
+          && (request.resource.data.get('lastPulseDate', null) == null || isDate(request.resource.data.lastPulseDate));
+      }
+
+      // ---- Members ---------------------------------------------------------
       match /members/{memberId} {
         allow read: if isMember(circleId);
+
+        // Created when creating or joining the circle (in the same batch).
+        allow create: if signedIn() && memberId == request.auth.uid
+          && request.auth.uid in getAfter(circlePath(circleId)).data.memberIds
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'phoneNumber', 'allowLocationRequests', 'lastLocation',
+                                                    'lastFollowUp', 'role', 'joinCode', 'checkInTime', 'timezone',
+                                                    'lastCheckInDate', 'lastCheckInAt', 'lastMissedAlertDate', 'joinedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && isShortString(request.resource.data.displayName, 60)
+          && isPhone(request.resource.data.phoneNumber)
+          && isTime(request.resource.data.checkInTime)
+          && request.resource.data.timezone is string
+          && request.resource.data.joinCode == getAfter(circlePath(circleId)).data.inviteCode
+          && (request.resource.data.role == 'owner') == (getAfter(circlePath(circleId)).data.ownerId == request.auth.uid)
+          && request.resource.data.role in ['owner', 'member']
+          && request.resource.data.allowLocationRequests == false
+          && request.resource.data.lastLocation == null
+          && request.resource.data.lastFollowUp == null
+          && request.resource.data.lastCheckInDate == null
+          && request.resource.data.lastCheckInAt == null
+          && request.resource.data.lastMissedAlertDate == null
+          && request.resource.data.joinedAt == request.time;
+
+        // My own record.
         allow update: if isMember(circleId) && request.auth.uid == memberId
           && changedOnly(['displayName', 'phoneNumber', 'checkInTime', 'timezone', 'lastCheckInDate', 'lastCheckInAt',
                           'allowLocationRequests', 'lastLocation', 'liveLocation', 'liveUntil',
-                          'locationSchedules', 'smsAlerts'])
+                          'locationSchedules', 'smsAlerts', 'pushTokens', 'lastMissedAlertDate', 'lastEscalationDate'])
           && isShortString(request.resource.data.displayName, 60)
           && isTime(request.resource.data.checkInTime)
           && isPhone(request.resource.data.get('phoneNumber', null))
@@ -103,12 +254,29 @@ service cloud.firestore {
               || isLiveUntil(request.resource.data.get('liveUntil', null), circleId))
           && (request.resource.data.get('liveLocation', null) == null || request.resource.data.liveLocation is map)
           && request.resource.data.get('smsAlerts', true) is bool
+          && request.resource.data.get('pushTokens', []) is list
+          && request.resource.data.get('pushTokens', []).size() <= 10
           // Location schedules (Family Premium): at most 5; clearing them always works.
           && request.resource.data.get('locationSchedules', []) is list
           && request.resource.data.get('locationSchedules', []).size() <= 5
           && (request.resource.data.get('locationSchedules', []) == resource.data.get('locationSchedules', [])
               || request.resource.data.get('locationSchedules', []).size() == 0
               || hasPremium(circleId));
+
+        // Another member's record: only alert claims and "I checked on them".
+        allow update: if isMember(circleId) && request.auth.uid != memberId
+          && changedOnly(['lastMissedAlertDate', 'lastEscalationDate', 'lastFollowUp'])
+          && (request.resource.data.get('lastMissedAlertDate', null) == null || isDate(request.resource.data.lastMissedAlertDate))
+          && (request.resource.data.get('lastEscalationDate', null) == null || isDate(request.resource.data.lastEscalationDate))
+          && (request.resource.data.get('lastFollowUp', null) == resource.data.get('lastFollowUp', null)
+              || (request.resource.data.lastFollowUp is map
+                  && request.resource.data.lastFollowUp.byUid == request.auth.uid
+                  && isDate(request.resource.data.lastFollowUp.date)));
+
+        // Leaving the circle (in the same batch that removes me from memberIds).
+        allow delete: if signedIn() && memberId == request.auth.uid
+          && (!existsAfter(circlePath(circleId))
+              || !(request.auth.uid in getAfter(circlePath(circleId)).data.memberIds));
       }
 
       match /checkins/{checkInId} {
@@ -117,7 +285,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['uid', 'displayName', 'date', 'method', 'at'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.method in ['button', 'voice']
-          && request.resource.data.date is string
+          && isDate(request.resource.data.date)
           && request.resource.data.at == request.time;
       }
 
@@ -125,21 +293,28 @@ service cloud.firestore {
         allow read: if isMember(circleId);
         allow create: if isMember(circleId)
           && request.resource.data.keys().hasOnly(['type', 'authorId', 'authorName', 'text', 'location', 'createdAt',
-                                                    'mediaPath', 'mediaUrl', 'durationMs', 'aspectRatio', 'reactions'])
+                                                    'hasMedia', 'durationMs', 'aspectRatio', 'reactions', 'commentCount'])
           && request.resource.data.authorId == request.auth.uid
           && request.resource.data.type in ['update', 'location', 'photo', 'voice']
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
           && isLocation(request.resource.data.location)
+          && request.resource.data.get('commentCount', 0) == 0
           && request.resource.data.createdAt == request.time
-          // Photos and voice messages are Kumusta Moments (Family Basic), stored under the author's folder.
+          // Photos and voice messages are Kumusta Moments (Family Basic); the media is saved in the same batch.
           && (request.resource.data.type in ['update', 'location']
               || (hasBasic(circleId)
-                  && request.resource.data.mediaPath is string
-                  && request.resource.data.mediaPath.matches('circles/' + circleId + '/moments/' + request.auth.uid + '/.*')));
+                  && request.resource.data.hasMedia == true
+                  && getAfter(/databases/$(database)/documents/circles/$(circleId)/media/$(postId)).data.authorId
+                       == request.auth.uid));
         // Hearts (Family Basic): each member may only add or remove their own.
         allow update: if isMember(circleId) && hasBasic(circleId)
           && changedOnly(['reactions'])
           && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]);
+        // Comment count, kept up to date when comments are added or removed.
+        allow update: if isMember(circleId)
+          && changedOnly(['commentCount'])
+          && (request.resource.data.commentCount == resource.data.get('commentCount', 0) + 1
+              || request.resource.data.commentCount == resource.data.get('commentCount', 0) - 1);
         allow delete: if isMember(circleId) && resource.data.authorId == request.auth.uid;
 
         match /comments/{commentId} {
@@ -149,8 +324,23 @@ service cloud.firestore {
             && request.resource.data.authorId == request.auth.uid
             && isShortString(request.resource.data.text, 500)
             && request.resource.data.createdAt == request.time;
-          allow delete: if isMember(circleId) && resource.data.authorId == request.auth.uid;
+          // The comment's author, or the post's author (when deleting the post).
+          allow delete: if isMember(circleId)
+            && (resource.data.authorId == request.auth.uid
+                || get(/databases/$(database)/documents/circles/$(circleId)/posts/$(postId)).data.authorId == request.auth.uid);
         }
+      }
+
+      // Kumusta Moments media (no Cloud Storage on the Spark plan): base64, under 1 MiB per document.
+      match /media/{postId} {
+        allow read: if isMember(circleId);
+        allow create: if isMember(circleId) && hasBasic(circleId)
+          && request.resource.data.keys().hasOnly(['authorId', 'contentType', 'data'])
+          && request.resource.data.authorId == request.auth.uid
+          && request.resource.data.contentType in ['image/jpeg', 'audio/mp4']
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 950000;
+        allow delete: if isMember(circleId) && resource.data.authorId == request.auth.uid;
       }
 
       match /routines/{routineId} {
@@ -163,11 +353,23 @@ service cloud.firestore {
           && (request.resource.data.doneBy == request.auth.uid || request.resource.data.doneBy == null);
       }
 
+      // Finished routine tasks, for Family Pulse.
+      match /routineLogs/{logId} {
+        allow read: if isMember(circleId);
+        allow create, update: if isMember(circleId)
+          && request.resource.data.keys().hasOnly(['routineId', 'title', 'doneBy', 'doneByName', 'date', 'at'])
+          && request.resource.data.doneBy == request.auth.uid
+          && logId == request.resource.data.routineId + '_' + request.resource.data.date
+          && isDate(request.resource.data.date)
+          && request.resource.data.at == request.time;
+      }
+
       match /sos/{sosId} {
         allow read: if isMember(circleId);
         allow create: if isMember(circleId)
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.resolvedAt == null
+          && request.resource.data.get('remindedAt', null) == null
           && isLocation(request.resource.data.location)
           && request.resource.data.createdAt == request.time;
         allow update: if isMember(circleId)
@@ -175,6 +377,12 @@ service cloud.firestore {
           && changedOnly(['resolvedAt', 'resolvedBy', 'resolvedByName'])
           && request.resource.data.resolvedBy == request.auth.uid
           && request.resource.data.resolvedAt == request.time;
+        // Smart Family Alert claim: re-send an unresolved SOS once.
+        allow update: if isMember(circleId)
+          && resource.data.resolvedAt == null
+          && resource.data.get('remindedAt', null) == null
+          && changedOnly(['remindedAt'])
+          && request.resource.data.remindedAt == request.time;
       }
 
       // Family calendar and milestone reminders (Family Basic).
@@ -182,7 +390,7 @@ service cloud.firestore {
         allow read: if isMember(circleId);
         allow create, update: if isMember(circleId) && hasBasic(circleId)
           && isShortString(request.resource.data.title, 80)
-          && request.resource.data.date is string && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && isDate(request.resource.data.date)
           && request.resource.data.monthDay == request.resource.data.date[5:10]
           && (request.resource.data.time == null || isTime(request.resource.data.time))
           && request.resource.data.kind in ['event', 'milestone']
@@ -248,21 +456,30 @@ service cloud.firestore {
           && changedOnly(['status', 'arrivedAt'])
           && request.resource.data.status in ['arrived', 'cancelled']
           && (request.resource.data.status == 'cancelled' || request.resource.data.arrivedAt == request.time);
+        // Overdue-trip alert claim (Family Premium).
+        allow update: if isMember(circleId)
+          && resource.data.status == 'active'
+          && resource.data.get('overdueAlertedAt', null) == null
+          && changedOnly(['overdueAlertedAt'])
+          && request.resource.data.overdueAlertedAt == request.time;
       }
 
-      // Simulated SMS outbox (Family Premium): written only by Cloud Functions.
+      // Simulated SMS outbox (Family Premium). Pilot mode: nothing is really sent.
       match /smsOutbox/{smsId} {
         allow read: if isMember(circleId);
-      }
-
-      // Finished routine tasks, for Family Pulse: written only by Cloud Functions.
-      match /routineLogs/{logId} {
-        allow read: if isMember(circleId);
+        allow create: if isMember(circleId) && hasPremium(circleId)
+          && request.resource.data.keys().hasOnly(['toUid', 'toName', 'to', 'text', 'kind', 'status', 'fromUid', 'createdAt'])
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.status == 'simulated'
+          && request.resource.data.toUid in get(circlePath(circleId)).data.memberIds
+          && request.resource.data.kind in ['missed_checkin', 'sos', 'smart_alert', 'trip', 'test']
+          && isShortString(request.resource.data.text, 170)
+          && request.resource.data.createdAt == request.time;
       }
     }
 
     // Help & support. Requests from Family Premium circles are marked priority.
-    // The team replies from the Firebase console (Admin SDK), so clients can't update.
+    // The team replies from the Firebase console, so clients can't update.
     match /supportRequests/{requestId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if signedIn()
@@ -274,11 +491,6 @@ service cloud.firestore {
         && isShortString(request.resource.data.message, 1000)
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time;
-    }
-
-    // Invite codes: looked up only by the joinCircle Cloud Function.
-    match /inviteCodes/{code} {
-      allow read, write: if false;
     }
   }
 }

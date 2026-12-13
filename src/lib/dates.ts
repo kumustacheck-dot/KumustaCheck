@@ -1,5 +1,5 @@
 // Date helpers. Check-in days are counted in each member's own time zone,
-// matching the logic in functions/src/time.ts.
+// matching the logic in src/lib/sweep.ts.
 
 export const DEFAULT_TIMEZONE = 'Asia/Manila';
 export const DEFAULT_CHECK_IN_TIME = '08:00';

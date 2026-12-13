@@ -18,11 +18,10 @@ export interface UserProfile {
   circleId: string | null;
   email?: string | null;
   phoneNumber?: string | null;
-  pushTokens?: string[];
   createdAt?: Timestamp;
 }
 
-/** circles/{circleId}: written only by Cloud Functions. */
+/** circles/{circleId}: membership, plan and counters change only as the security rules allow. */
 export interface Circle {
   id: string;
   name: string;
@@ -34,6 +33,8 @@ export interface Circle {
   trialEndsAt?: Timestamp | null;
   /** Kumusta Moments posted per month, e.g. { "2026-12": 4 }. */
   momentCounts?: Record<string, number>;
+  /** Local date (Manila) the weekly Family Pulse summary was last sent. */
+  lastPulseDate?: string | null;
   /** SMS alerts sent (simulated in the pilot) per month (Family Premium). */
   smsCounts?: Record<string, number>;
   createdAt?: Timestamp;
@@ -63,9 +64,15 @@ export interface Member {
   /** Local date (YYYY-MM-DD) of the member's last check-in. */
   lastCheckInDate?: string | null;
   lastCheckInAt?: Timestamp | null;
-  /** Local date of the last missed-check-in alert (set by Cloud Functions). */
+  /** Local date of the last missed-check-in alert (claimed by whichever family phone sends it). */
   lastMissedAlertDate?: string | null;
-  /** Who followed up on today's missed check-in (set by Cloud Functions). */
+  /** Local date of the last Smart Family Alert escalation for a missed check-in. */
+  lastEscalationDate?: string | null;
+  /** Expo push tokens of this member's phones. */
+  pushTokens?: string[];
+  /** Invite code used to join (checked by the security rules). */
+  joinCode?: string;
+  /** Who followed up on today's missed check-in. */
   lastFollowUp?: { date: string; byUid: string; byName: string } | null;
   /** On-demand location (Family Basic): family may ask for this member's location. */
   allowLocationRequests?: boolean;
@@ -105,18 +112,24 @@ export interface Post {
   authorName: string;
   text: string;
   location?: GeoPoint | null;
-  /** Storage path and download URL of a photo or voice message. */
-  mediaPath?: string | null;
-  mediaUrl?: string | null;
+  /** Photo and voice posts: the media is in circles/{circleId}/media/{postId}. */
+  hasMedia?: boolean;
   /** Voice message length. */
   durationMs?: number | null;
   /** Photo aspect ratio (width / height). */
   aspectRatio?: number | null;
   /** Hearts: uid -> true. */
   reactions?: Record<string, boolean>;
-  /** Maintained by Cloud Functions. */
+  /** Kept up to date by the app when comments are added or deleted. */
   commentCount?: number;
   createdAt: Timestamp | null;
+}
+
+/** circles/{circleId}/media/{postId}: a Moment's photo (JPEG) or voice message (M4A), base64. */
+export interface MomentMediaDoc {
+  authorId: string;
+  contentType: 'image/jpeg' | 'audio/mp4';
+  data: string;
 }
 
 /** circles/{circleId}/posts/{postId}/comments/{id} */
@@ -154,6 +167,8 @@ export interface SosAlert {
   resolvedAt?: Timestamp | null;
   resolvedBy?: string | null;
   resolvedByName?: string | null;
+  /** Set when the Smart Family Alert re-sent this SOS. */
+  remindedAt?: Timestamp | null;
 }
 
 /** circles/{circleId}/events/{id}: Family calendar (Family Basic). */
@@ -219,7 +234,7 @@ export interface Trip {
   overdueAlertedAt?: Timestamp | null;
 }
 
-/** circles/{circleId}/smsOutbox/{id}: SMS alerts (simulated in the pilot), written by Cloud Functions. */
+/** circles/{circleId}/smsOutbox/{id}: SMS alerts (simulated in the pilot). */
 export interface SmsMessage {
   id: string;
   toUid: string;
@@ -228,6 +243,7 @@ export interface SmsMessage {
   text: string;
   kind: 'missed_checkin' | 'sos' | 'smart_alert' | 'trip' | 'test';
   status: 'simulated' | 'sent' | 'failed';
+  fromUid?: string;
   createdAt: Timestamp | null;
 }
 
@@ -246,7 +262,7 @@ export interface SupportRequest {
   createdAt: Timestamp | null;
 }
 
-/** circles/{circleId}/routineLogs/{id}: written by Cloud Functions for Family Pulse. */
+/** circles/{circleId}/routineLogs/{id}: finished routine tasks, for Family Pulse. */
 export interface RoutineLog {
   id: string;
   routineId: string;
@@ -275,7 +291,7 @@ export type NotificationType =
   | 'support'
   | 'circle';
 
-/** users/{uid}/notifications/{id}: written by Cloud Functions. */
+/** users/{uid}/notifications/{id}: added by family members' phones (src/lib/notify.ts). */
 export interface AppNotification {
   id: string;
   type: NotificationType;

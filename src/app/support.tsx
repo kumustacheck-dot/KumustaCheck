@@ -76,7 +76,7 @@ export default function Support() {
         <Card>
           <Row>
             <Ionicons name="checkmark-circle" size={26} color={colors.primary} />
-            <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>Message sent. We'll reply in the app.</Text>
+            <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>Message sent. Our reply will appear below.</Text>
           </Row>
           <Button title="Send another message" variant="secondary" onPress={() => setSent(false)} />
         </Card>
@@ -145,7 +145,7 @@ export default function Support() {
           ))}
         </Card>
       )}
-      <Body muted>Replies from the KumustaCheck team arrive in your notifications.</Body>
+      <Body muted>Replies from the KumustaCheck team appear here, under My messages.</Body>
     </Screen>
   );
 }
