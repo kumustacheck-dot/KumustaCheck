@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { collection, query } from '@react-native-firebase/firestore';
+import { Button, ErrorText, Field, Loading, Row, Screen, styles } from '../components/ui';
+import { DateField, dateToYmd } from '../components/DateField';
+import { TimeField } from '../components/TimeField';
+import { useCircle } from '../context/SessionContext';
+import { deleteEvent, saveEvent } from '../lib/api';
+import { friendlyError } from '../lib/errors';
+import { db } from '../lib/firebase';
+import { colors, font, radius, space } from '../lib/theme';
+import type { CalendarEvent } from '../lib/types';
+import { useLiveQuery } from '../lib/useLiveQuery';
+
+/** Add or edit a family calendar event or milestone. */
+export default function EventScreen() {
+  const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>();
+  const { circle } = useCircle();
+  const events = useLiveQuery<CalendarEvent>(
+    id ? query(collection(db, 'circles', circle.id, 'events')) : null,
+    `events-edit:${circle.id}:${id}`,
+  );
+  if (id && events.loading) return <Loading />;
+  const existing = id ? events.data.find((e) => e.id === id) : undefined;
+  return <EventForm key={existing?.id ?? 'new'} existing={existing} initialDate={date ?? dateToYmd(new Date())} />;
+}
+
+function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initialDate: string }) {
+  const { circle, me } = useCircle();
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [date, setDate] = useState(existing?.date ?? initialDate);
+  const [allDay, setAllDay] = useState(existing ? existing.time == null : true);
+  const [time, setTime] = useState(existing?.time ?? '18:00');
+  const [kind, setKind] = useState<CalendarEvent['kind']>(existing?.kind ?? 'event');
+  const [note, setNote] = useState(existing?.note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function save() {
+    if (!title.trim()) return setError('Please give the event a name.');
+    setBusy(true);
+    try {
+      await saveEvent(
+        circle.id,
+        me,
+        { title, date, time: allDay ? null : time, kind, repeatsYearly: kind === 'milestone', note },
+        existing?.id,
+      );
+      router.back();
+    } catch (e) {
+      setError(friendlyError(e));
+      setBusy(false);
+    }
+  }
+
+  function confirmDelete() {
+    if (!existing) return;
+    Alert.alert('Delete this event?', existing.title, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => deleteEvent(circle.id, existing.id).then(() => router.back()),
+      },
+    ]);
+  }
+
+  return (
+    <Screen>
+      <Text style={styles.label}>Type</Text>
+      <Row style={{ gap: space.sm }}>
+        {(['event', 'milestone'] as const).map((k) => {
+          const selected = kind === k;
+          return (
+            <Pressable
+              key={k}
+              onPress={() => setKind(k)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={{
+                flex: 1,
+                minHeight: 52,
+                borderRadius: radius.md,
+                borderWidth: 2,
+                borderColor: colors.primary,
+                backgroundColor: selected ? colors.primary : colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: space.xs,
+              }}
+            >
+              <Text style={{ fontSize: font.body, fontWeight: '700', color: selected ? colors.white : colors.primaryDark }}>
+                {k === 'event' ? 'Family activity' : 'Milestone'}
+              </Text>
+              <Text style={{ fontSize: 13, color: selected ? colors.white : colors.textMuted }}>
+                {k === 'event' ? 'Dinner, check-up, trip' : 'Birthday, anniversary · yearly'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </Row>
+      <Field
+        label="Name"
+        value={title}
+        onChangeText={setTitle}
+        maxLength={80}
+        placeholder={kind === 'milestone' ? "e.g. Mama's birthday" : 'e.g. Family dinner'}
+      />
+      <DateField label="Date" value={date} onChange={setDate} />
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.label}>All day</Text>
+        <Switch value={allDay} onValueChange={setAllDay} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white} accessibilityLabel="All day" />
+      </Row>
+      {!allDay && <TimeField label="Time" value={time} onChange={setTime} />}
+      <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={120} placeholder="e.g. Kuya JC will drive" />
+      <View style={{ backgroundColor: colors.primarySoft, padding: space.sm, borderRadius: radius.md }}>
+        <Text style={styles.hint}>
+          {kind === 'milestone'
+            ? 'The family is reminded the day before and on the day, every year.'
+            : 'The family is reminded on the morning of the event.'}
+        </Text>
+      </View>
+      <ErrorText>{error}</ErrorText>
+      <Button title={existing ? 'Save changes' : 'Add to calendar'} onPress={save} loading={busy} />
+      {existing && <Button title="Delete" variant="ghost" onPress={confirmDelete} />}
+    </Screen>
+  );
+}

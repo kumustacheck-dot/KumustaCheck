@@ -1,0 +1,292 @@
+import type { PlanId } from './plans';
+
+/** Firestore timestamps as returned by React Native Firebase. */
+export interface Timestamp {
+  toDate(): Date;
+  toMillis(): number;
+}
+
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+  accuracy?: number | null;
+}
+
+/** users/{uid} */
+export interface UserProfile {
+  displayName: string;
+  circleId: string | null;
+  email?: string | null;
+  phoneNumber?: string | null;
+  pushTokens?: string[];
+  createdAt?: Timestamp;
+}
+
+/** circles/{circleId}: written only by Cloud Functions. */
+export interface Circle {
+  id: string;
+  name: string;
+  ownerId: string;
+  plan: PlanId;
+  inviteCode: string;
+  memberIds: string[];
+  /** Pilot mode: end of the simulated 30-day Family Plus trial, if one was started. */
+  trialEndsAt?: Timestamp | null;
+  /** Kumusta Moments posted per month, e.g. { "2026-12": 4 }. */
+  momentCounts?: Record<string, number>;
+  /** SMS alerts sent (simulated in the pilot) per month (Family Premium). */
+  smsCounts?: Record<string, number>;
+  createdAt?: Timestamp;
+}
+
+/** A weekly window when a member's location is shared automatically (Family Premium). */
+export interface LocationSchedule {
+  id: string;
+  label: string;
+  /** Days of the week, 0 = Sunday … 6 = Saturday. */
+  days: number[];
+  /** "HH:mm", in the member's own time zone; end is later than start on the same day. */
+  start: string;
+  end: string;
+}
+
+/** circles/{circleId}/members/{uid} */
+export interface Member {
+  uid: string;
+  displayName: string;
+  role: 'owner' | 'member';
+  /** E.164 mobile number, used by the Call buttons. */
+  phoneNumber?: string | null;
+  /** Daily check-in time, 24-hour "HH:mm", in the member's own time zone. */
+  checkInTime: string;
+  timezone: string;
+  /** Local date (YYYY-MM-DD) of the member's last check-in. */
+  lastCheckInDate?: string | null;
+  lastCheckInAt?: Timestamp | null;
+  /** Local date of the last missed-check-in alert (set by Cloud Functions). */
+  lastMissedAlertDate?: string | null;
+  /** Who followed up on today's missed check-in (set by Cloud Functions). */
+  lastFollowUp?: { date: string; byUid: string; byName: string } | null;
+  /** On-demand location (Family Basic): family may ask for this member's location. */
+  allowLocationRequests?: boolean;
+  /** Most recent location this member chose to share. */
+  lastLocation?: (GeoPoint & { at: Timestamp | null }) | null;
+  /** Live location (Family Plus): latest position while live sharing is on. */
+  liveLocation?: (GeoPoint & { at: Timestamp | null }) | null;
+  /** Live sharing stays on until this time (null = off). */
+  liveUntil?: Timestamp | null;
+  /** Family Premium: share location automatically during these times. */
+  locationSchedules?: LocationSchedule[];
+  /** Family Premium: receive SMS alerts (default on when a mobile number is set). */
+  smsAlerts?: boolean;
+  joinedAt?: Timestamp;
+}
+
+/** circles/{circleId}/checkins/{id} */
+export interface CheckIn {
+  id: string;
+  uid: string;
+  displayName: string;
+  date: string;
+  method: 'button' | 'voice';
+  at: Timestamp | null;
+}
+
+export type PostType = 'update' | 'location' | 'photo' | 'voice';
+
+/** Photo and voice posts are Kumusta Moments (Family Basic). */
+export const MOMENT_TYPES: PostType[] = ['photo', 'voice'];
+
+/** circles/{circleId}/posts/{id} */
+export interface Post {
+  id: string;
+  type: PostType;
+  authorId: string;
+  authorName: string;
+  text: string;
+  location?: GeoPoint | null;
+  /** Storage path and download URL of a photo or voice message. */
+  mediaPath?: string | null;
+  mediaUrl?: string | null;
+  /** Voice message length. */
+  durationMs?: number | null;
+  /** Photo aspect ratio (width / height). */
+  aspectRatio?: number | null;
+  /** Hearts: uid -> true. */
+  reactions?: Record<string, boolean>;
+  /** Maintained by Cloud Functions. */
+  commentCount?: number;
+  createdAt: Timestamp | null;
+}
+
+/** circles/{circleId}/posts/{postId}/comments/{id} */
+export interface Comment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  createdAt: Timestamp | null;
+}
+
+/** circles/{circleId}/routines/{id} */
+export interface Routine {
+  id: string;
+  title: string;
+  /** Member responsible, or null if anyone can tick it. */
+  assigneeId: string | null;
+  assigneeName: string | null;
+  createdBy: string;
+  createdAt?: Timestamp;
+  /** Local date (YYYY-MM-DD) it was last done, by whom. */
+  doneDate?: string | null;
+  doneBy?: string | null;
+  doneByName?: string | null;
+  doneAt?: Timestamp | null;
+}
+
+/** circles/{circleId}/sos/{id} */
+export interface SosAlert {
+  id: string;
+  uid: string;
+  displayName: string;
+  location?: GeoPoint | null;
+  createdAt: Timestamp | null;
+  resolvedAt?: Timestamp | null;
+  resolvedBy?: string | null;
+  resolvedByName?: string | null;
+}
+
+/** circles/{circleId}/events/{id}: Family calendar (Family Basic). */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** "MM-DD", for yearly milestones. */
+  monthDay: string;
+  /** "HH:mm", or null for all-day. */
+  time: string | null;
+  kind: 'event' | 'milestone';
+  /** Milestones such as birthdays repeat every year. */
+  repeatsYearly: boolean;
+  note: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt?: Timestamp | null;
+}
+
+/** circles/{circleId}/locationRequests/{id}: On-demand location (Family Basic). */
+export interface LocationRequest {
+  id: string;
+  fromUid: string;
+  fromName: string;
+  toUid: string;
+  toName: string;
+  status: 'pending' | 'shared' | 'declined';
+  location?: GeoPoint | null;
+  createdAt: Timestamp | null;
+  respondedAt?: Timestamp | null;
+}
+
+/** circles/{circleId}/places/{id}: a member's saved place for Safe Arrival. */
+export interface Place {
+  id: string;
+  ownerUid: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** Arrival radius in metres. */
+  radius: number;
+  createdAt?: Timestamp | null;
+}
+
+/** circles/{circleId}/trips/{id}: Safe Arrival (Family Plus). */
+export interface Trip {
+  id: string;
+  uid: string;
+  displayName: string;
+  placeId: string | null;
+  destinationName: string;
+  latitude: number;
+  longitude: number;
+  radius: number;
+  notifyUids: string[];
+  status: 'active' | 'arrived' | 'cancelled';
+  startedAt: Timestamp | null;
+  arrivedAt?: Timestamp | null;
+  /** Family Premium: the family is alerted if the trip isn't finished by this time. */
+  expectedBy?: Timestamp | null;
+  overdueAlertedAt?: Timestamp | null;
+}
+
+/** circles/{circleId}/smsOutbox/{id}: SMS alerts (simulated in the pilot), written by Cloud Functions. */
+export interface SmsMessage {
+  id: string;
+  toUid: string;
+  toName: string;
+  to: string;
+  text: string;
+  kind: 'missed_checkin' | 'sos' | 'smart_alert' | 'trip' | 'test';
+  status: 'simulated' | 'sent' | 'failed';
+  createdAt: Timestamp | null;
+}
+
+/** supportRequests/{id}: help requests; Family Premium requests are marked priority. */
+export interface SupportRequest {
+  id: string;
+  uid: string;
+  circleId: string;
+  name: string;
+  topic: string;
+  message: string;
+  priority: boolean;
+  status: 'open' | 'answered' | 'closed';
+  /** Written by the KumustaCheck team (Firebase console). */
+  reply?: string | null;
+  createdAt: Timestamp | null;
+}
+
+/** circles/{circleId}/routineLogs/{id}: written by Cloud Functions for Family Pulse. */
+export interface RoutineLog {
+  id: string;
+  routineId: string;
+  title: string;
+  doneBy: string;
+  doneByName: string;
+  date: string;
+}
+
+export type NotificationType =
+  | 'checkin'
+  | 'missed_checkin'
+  | 'followup'
+  | 'sos'
+  | 'sos_resolved'
+  | 'routine'
+  | 'post'
+  | 'comment'
+  | 'calendar'
+  | 'location_request'
+  | 'location_response'
+  | 'plan'
+  | 'trip'
+  | 'pulse'
+  | 'smart_alert'
+  | 'support'
+  | 'circle';
+
+/** users/{uid}/notifications/{id}: written by Cloud Functions. */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  circleId?: string;
+  url?: string | null;
+  /** The family member the notification is about (for Call buttons). */
+  subjectUid?: string | null;
+  read: boolean;
+  /** Set when the reader followed up ("I checked on them"). */
+  handled?: boolean;
+  createdAt: Timestamp | null;
+}

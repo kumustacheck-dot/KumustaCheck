@@ -1,0 +1,48 @@
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { collection, query, where } from '@react-native-firebase/firestore';
+import { useSession } from '../context/SessionContext';
+import { db } from '../lib/firebase';
+import { colors } from '../lib/theme';
+import { useLiveQuery } from '../lib/useLiveQuery';
+
+export function useUnreadCount(): number {
+  const { user } = useSession();
+  const unread = useLiveQuery<{ id: string }>(
+    user ? query(collection(db, 'users', user.uid, 'notifications'), where('read', '==', false)) : null,
+    `unread:${user?.uid}`,
+  );
+  return unread.data.length;
+}
+
+/** Top-right bell that opens Notifications, with a dot for unread ones. */
+export function HeaderBell() {
+  const unread = useUnreadCount();
+  return (
+    <Pressable
+      onPress={() => router.push('/notifications')}
+      accessibilityRole="button"
+      accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+      hitSlop={12}
+      style={{ padding: 6 }}
+    >
+      <Ionicons name="notifications-outline" size={26} color={colors.text} />
+      {unread > 0 && (
+        <View
+          style={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            width: 10,
+            height: 10,
+            borderRadius: 5,
+            backgroundColor: colors.call,
+            borderWidth: 1.5,
+            borderColor: colors.background,
+          }}
+        />
+      )}
+    </Pressable>
+  );
+}

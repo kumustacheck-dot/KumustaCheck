@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+} from 'expo-audio';
+import { Ionicons } from '@expo/vector-icons';
+import { Body, Button, ErrorText, Field, Row, Screen, styles } from '../components/ui';
+import { VoicePlayer } from '../components/family';
+import { useCircle } from '../context/SessionContext';
+import { postMoment, postUpdate, type MomentMedia } from '../lib/api';
+import { friendlyError } from '../lib/errors';
+import { MOMENTS_PER_MONTH, hasFeature } from '../lib/plans';
+import { colors, font, radius, space } from '../lib/theme';
+
+const MAX_LENGTH = 500;
+const MAX_VOICE_MS = 2 * 60 * 1000;
+
+type Mode = 'text' | 'photo' | 'voice';
+
+function monthKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export default function Compose() {
+  const params = useLocalSearchParams<{ mode?: Mode }>();
+  const mode: Mode = params.mode === 'photo' || params.mode === 'voice' ? params.mode : 'text';
+  const { circle, me } = useCircle();
+  const [text, setText] = useState('');
+  const [media, setMedia] = useState<MomentMedia | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const isMoment = mode !== 'text';
+  const used = circle.momentCounts?.[monthKey()] ?? 0;
+  const unlimited = hasFeature(circle.plan, 'unlimitedMoments');
+  const limitReached = isMoment && !unlimited && used >= MOMENTS_PER_MONTH;
+
+  async function onPost() {
+    setError('');
+    setBusy(true);
+    try {
+      if (isMoment) {
+        if (!media) throw new Error(mode === 'photo' ? 'Please choose a photo first.' : 'Please record a voice message first.');
+        await postMoment(circle.id, me, media, text);
+      } else {
+        await postUpdate(circle.id, me, text);
+      }
+      router.back();
+    } catch (e) {
+      setError(friendlyError(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      {isMoment && !unlimited && (
+        <Body muted>
+          Kumusta Moments this month: {used} of {MOMENTS_PER_MONTH}. Family Premium has unlimited Moments.
+        </Body>
+      )}
+      {limitReached ? (
+        <ErrorText>
+          Your family has used all {MOMENTS_PER_MONTH} Kumusta Moments for this month. Switch to Family Premium for
+          unlimited Moments, or post a text update.
+        </ErrorText>
+      ) : (
+        <>
+          {mode === 'photo' && <PhotoPicker media={media} onChange={setMedia} />}
+          {mode === 'voice' && <VoiceRecorder media={media} onChange={setMedia} />}
+          <Field
+            label={isMoment ? 'Caption (optional)' : 'Your update'}
+            value={text}
+            onChangeText={setText}
+            multiline
+            maxLength={MAX_LENGTH}
+            placeholder={isMoment ? 'Say something about it…' : 'e.g. Nakauwi na ako. Ingat kayo!'}
+            autoFocus={!isMoment}
+            hint={`${text.length}/${MAX_LENGTH}`}
+          />
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title={busy && isMoment ? 'Uploading…' : 'Post'}
+            icon="send"
+            onPress={onPost}
+            loading={busy}
+            disabled={isMoment ? !media : !text.trim()}
+          />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function PhotoPicker({ media, onChange }: { media: MomentMedia | null; onChange: (m: MomentMedia | null) => void }) {
+  const [error, setError] = useState('');
+
+  async function pick(source: 'camera' | 'library') {
+    setError('');
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) return setError('Please allow camera access in your phone settings.');
+    }
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
+    const result =
+      source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    onChange({
+      type: 'photo',
+      uri: a.uri,
+      contentType: a.mimeType ?? 'image/jpeg',
+      aspectRatio: a.width && a.height ? a.width / a.height : undefined,
+    });
+  }
+
+  return (
+    <View style={{ gap: space.sm }}>
+      {media ? (
+        <Image
+          source={{ uri: media.uri }}
+          style={{ width: '100%', aspectRatio: media.aspectRatio || 4 / 3, borderRadius: radius.md }}
+          contentFit="cover"
+          accessibilityLabel="Selected photo"
+        />
+      ) : (
+        <View
+          style={{
+            height: 160,
+            borderRadius: radius.md,
+            borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surface,
+          }}
+        >
+          <Ionicons name="image-outline" size={48} color={colors.border} />
+        </View>
+      )}
+      <Row>
+        <Button title="Take photo" icon="camera-outline" variant="secondary" onPress={() => pick('camera')} style={{ flex: 1 }} />
+        <Button title="Gallery" icon="images-outline" variant="secondary" onPress={() => pick('library')} style={{ flex: 1 }} />
+      </Row>
+      <ErrorText>{error}</ErrorText>
+    </View>
+  );
+}
+
+function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChange: (m: MomentMedia | null) => void }) {
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState('');
+  const startedAt = useRef(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearInterval(timer.current);
+    },
+    [],
+  );
+
+  async function start() {
+    setError('');
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) return setError('Please allow microphone access in your phone settings.');
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    onChange(null);
+    startedAt.current = Date.now();
+    setElapsed(0);
+    setRecording(true);
+    timer.current = setInterval(() => {
+      const ms = Date.now() - startedAt.current;
+      setElapsed(ms);
+      if (ms >= MAX_VOICE_MS) stop();
+    }, 250);
+  }
+
+  async function stop() {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    const durationMs = Date.now() - startedAt.current;
+    await recorder.stop();
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    setRecording(false);
+    if (recorder.uri) onChange({ type: 'voice', uri: recorder.uri, contentType: 'audio/mp4', durationMs });
+    else setError('The recording could not be saved. Please try again.');
+  }
+
+  const secs = Math.floor(elapsed / 1000);
+
+  return (
+    <View style={{ gap: space.md, alignItems: 'center' }}>
+      <Pressable
+        onPress={recording ? stop : start}
+        accessibilityRole="button"
+        accessibilityLabel={recording ? 'Stop recording' : media ? 'Record again' : 'Start recording'}
+        style={({ pressed }) => ({
+          width: 120,
+          height: 120,
+          borderRadius: 60,
+          backgroundColor: recording ? colors.danger : colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Ionicons name={recording ? 'stop' : 'mic'} size={52} color={colors.white} />
+      </Pressable>
+      <Text style={[styles.body, { fontWeight: '700' }]}>
+        {recording
+          ? `Recording… ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} (tap to stop)`
+          : media
+            ? 'Listen back, or tap to record again'
+            : 'Tap to record (up to 2 minutes)'}
+      </Text>
+      {media && !recording && (
+        <View style={{ alignSelf: 'stretch' }}>
+          <VoicePlayer url={media.uri} durationMs={media.durationMs} />
+        </View>
+      )}
+      <ErrorText>{error}</ErrorText>
+      {!recording && !media && <Text style={{ fontSize: font.small, color: colors.textMuted }}>Speak close to your phone.</Text>}
+    </View>
+  );
+}

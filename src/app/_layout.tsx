@@ -1,0 +1,115 @@
+import { useEffect } from 'react';
+import { Stack, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider, useSession } from '../context/SessionContext';
+import { Loading } from '../components/ui';
+import { setUpNotificationChannels } from '../lib/notifications';
+import { configureGoogleSignIn } from '../lib/googleSignIn';
+// Registers the background location tasks (Live location, Safe Arrival) at start-up.
+import '../lib/background';
+import { colors, font } from '../lib/theme';
+
+configureGoogleSignIn();
+
+export default function RootLayout() {
+  useEffect(() => {
+    setUpNotificationChannels().catch(() => {});
+  }, []);
+
+  return (
+    <SafeAreaProvider>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </SessionProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function RootNavigator() {
+  const { initializing, circleLoading, user, circle, me } = useSession();
+  const signedIn = user != null;
+  const inCircle = signedIn && circle != null && me != null;
+  useNotificationTaps(inCircle);
+
+  if (initializing || circleLoading) return <Loading />;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.primaryDark,
+        headerTitleStyle: { fontSize: font.large, fontWeight: '700', color: colors.text },
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
+        headerBackButtonDisplayMode: 'minimal',
+        headerTitleAlign: 'center',
+      }}
+    >
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn && !inCircle}>
+        <Stack.Screen name="onboarding/index" options={{ title: 'Welcome', headerBackVisible: false }} />
+        <Stack.Screen name="onboarding/create" options={{ title: 'Create a family circle' }} />
+        <Stack.Screen name="onboarding/join" options={{ title: 'Join a family circle' }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={inCircle}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="sos"
+          options={{
+            title: 'One-Tap SOS',
+            presentation: 'fullScreenModal',
+            headerStyle: { backgroundColor: colors.dangerSoft },
+          }}
+        />
+        <Stack.Screen name="routines" options={{ title: 'Routine Checklist' }} />
+        <Stack.Screen
+          name="compose"
+          options={({ route }) => {
+            const mode = (route.params as { mode?: string } | undefined)?.mode;
+            return {
+              title: mode === 'photo' ? 'Share a photo' : mode === 'voice' ? 'Voice message' : 'Share an update',
+              presentation: 'modal',
+            };
+          }}
+        />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="post/[id]" options={{ title: 'Update' }} />
+        <Stack.Screen name="calendar" options={{ title: 'Family Calendar' }} />
+        <Stack.Screen name="event" options={{ title: 'Calendar event', presentation: 'modal' }} />
+        <Stack.Screen name="settings/check-in-time" options={{ title: 'Check-in time' }} />
+        <Stack.Screen name="settings/members" options={{ title: 'Family circle' }} />
+        <Stack.Screen name="settings/plan" options={{ title: 'Choose a Plan' }} />
+        <Stack.Screen name="settings/profile" options={{ title: 'My profile' }} />
+        <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
+        <Stack.Screen name="history" options={{ title: 'Check-in history' }} />
+        <Stack.Screen name="pulse" options={{ title: 'Family Pulse' }} />
+        <Stack.Screen name="safe-arrival" options={{ title: 'Safe Arrival' }} />
+        <Stack.Screen name="place" options={{ title: 'Add a place', presentation: 'modal' }} />
+        <Stack.Screen name="voice-check-in" options={{ title: 'Check in by voice', presentation: 'modal' }} />
+        <Stack.Screen name="location-schedules" options={{ title: 'Location schedules' }} />
+        <Stack.Screen name="settings/sms" options={{ title: 'SMS alerts' }} />
+        <Stack.Screen name="reports" options={{ title: 'Activity reports' }} />
+        <Stack.Screen name="support" options={{ title: 'Help & support' }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+/** Opens the right screen when a notification is tapped. */
+function useNotificationTaps(ready: boolean) {
+  const last = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!ready || !last) return;
+    const url = last.notification.request.content.data?.url;
+    if (typeof url === 'string' && url.startsWith('/')) {
+      router.push(url as never);
+    }
+  }, [ready, last]);
+}

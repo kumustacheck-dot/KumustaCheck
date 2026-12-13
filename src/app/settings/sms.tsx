@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { Alert, Switch, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
+import { Body, Button, Card, EmptyState, Row, Screen, styles } from '../../components/ui';
+import { MemberAvatar } from '../../components/family';
+import { LockedFeature, useFeatureGate } from '../../components/plan';
+import { useCircle } from '../../context/SessionContext';
+import { sendTestSms, updateMyMember } from '../../lib/api';
+import { relativeTime } from '../../lib/dates';
+import { friendlyError } from '../../lib/errors';
+import { db } from '../../lib/firebase';
+import { formatPhone } from '../../lib/phone';
+import { colors, font, radius, space } from '../../lib/theme';
+import type { SmsMessage } from '../../lib/types';
+import { useLiveQuery } from '../../lib/useLiveQuery';
+
+const KIND_LABEL: Record<SmsMessage['kind'], string> = {
+  missed_checkin: 'Missed check-in',
+  sos: 'SOS',
+  smart_alert: 'Smart alert',
+  trip: 'Safe Arrival',
+  test: 'Test',
+};
+
+/** SMS notifications (Family Premium). Pilot mode: texts are simulated and shown in the outbox. */
+export default function SmsSettings() {
+  const { circle, me, members } = useCircle();
+  const { can } = useFeatureGate();
+  const enabled = can('smsNotifications');
+  const [busy, setBusy] = useState(false);
+  const [month] = useState(() => new Date().toISOString().slice(0, 7));
+  const outbox = useLiveQuery<SmsMessage>(
+    enabled ? query(collection(db, 'circles', circle.id, 'smsOutbox'), orderBy('createdAt', 'desc'), limit(40)) : null,
+    `sms:${circle.id}:${enabled}`,
+  );
+
+  if (!enabled) {
+    return (
+      <Screen>
+        <LockedFeature
+          feature="smsNotifications"
+          title="SMS alerts"
+          description="Missed check-ins, SOS alerts and safe arrivals also come as text messages, for relatives who might not see an app notification."
+        />
+      </Screen>
+    );
+  }
+
+  const smsOn = me.smsAlerts !== false;
+
+  async function test() {
+    setBusy(true);
+    try {
+      const sent = await sendTestSms();
+      Alert.alert(sent ? 'Test SMS sent' : 'No SMS sent', sent ? 'It appears in the outbox below (pilot mode).' : 'Check your mobile number.');
+    } catch (e) {
+      Alert.alert('Could not send test', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <Card style={{ backgroundColor: '#FFF7E6', borderColor: '#F2C46D' }}>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <Ionicons name="flask-outline" size={22} color={colors.call} />
+          <Text style={[styles.body, { flex: 1 }]}>
+            <Text style={{ fontWeight: '700' }}>Pilot mode: </Text>
+            no real text messages are sent. Each SMS your family would receive is shown in the outbox below.
+          </Text>
+        </Row>
+      </Card>
+
+      <Card>
+        <Row>
+          <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.body, { fontWeight: '700' }]}>Text me alerts</Text>
+            <Text style={styles.hint}>
+              {me.phoneNumber ? `To ${formatPhone(me.phoneNumber)}` : 'Add your mobile number in My profile first'}
+            </Text>
+          </View>
+          <Switch
+            value={smsOn && !!me.phoneNumber}
+            disabled={!me.phoneNumber}
+            onValueChange={(v) => updateMyMember(circle.id, me.uid, { smsAlerts: v }).catch((e) => Alert.alert('Could not save', friendlyError(e)))}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors.white}
+            accessibilityLabel="Text me alerts"
+          />
+        </Row>
+        {!me.phoneNumber && <Button title="Add my mobile number" variant="secondary" onPress={() => router.push('/settings/profile')} />}
+        <Body muted>Sent for: missed check-ins, SOS, Smart Family Alerts, late trips and safe arrivals.</Body>
+        <Button title="Send me a test SMS" icon="send" variant="secondary" onPress={test} loading={busy} disabled={!smsOn || !me.phoneNumber} />
+      </Card>
+
+      <Card>
+        <Text style={styles.heading}>Who gets texts</Text>
+        {members.map((m) => {
+          const on = !!m.phoneNumber && m.smsAlerts !== false;
+          return (
+            <Row key={m.uid} style={{ paddingVertical: 4 }}>
+              <MemberAvatar member={m} size={36} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.body, { fontWeight: '600' }]}>{m.uid === me.uid ? 'You' : m.displayName}</Text>
+                <Text style={styles.hint}>{m.phoneNumber ? formatPhone(m.phoneNumber) : 'No mobile number'}</Text>
+              </View>
+              <Text style={{ fontSize: font.small, fontWeight: '700', color: on ? colors.primary : colors.textMuted }}>{on ? 'On' : 'Off'}</Text>
+            </Row>
+          );
+        })}
+        <Text style={styles.hint}>SMS this month: {circle.smsCounts?.[month] ?? 0}</Text>
+      </Card>
+
+      <Text style={styles.heading}>Simulated SMS outbox</Text>
+      {outbox.data.length === 0 && !outbox.loading && (
+        <EmptyState icon="chatbubbles-outline" title="No texts yet" body="Texts appear here when an alert is sent, or when you send a test." />
+      )}
+      {outbox.data.map((sms) => (
+        <View key={sms.id} style={{ gap: 4 }}>
+          <Text style={styles.hint}>
+            To {sms.toUid === me.uid ? 'you' : sms.toName} · {formatPhone(sms.to)} · {relativeTime(sms.createdAt?.toDate()) || 'just now'}
+          </Text>
+          <View
+            style={{
+              alignSelf: 'flex-start',
+              maxWidth: '92%',
+              backgroundColor: sms.kind === 'sos' || sms.kind === 'smart_alert' ? '#FDECEC' : colors.primarySoft,
+              borderRadius: radius.lg,
+              borderTopLeftRadius: 4,
+              padding: space.md,
+            }}
+          >
+            <Text style={styles.body}>{sms.text}</Text>
+          </View>
+          <Text style={[styles.hint, { fontSize: 13 }]}>
+            {KIND_LABEL[sms.kind]} · {sms.status === 'simulated' ? 'Simulated' : sms.status === 'sent' ? 'Sent' : 'Failed'}
+          </Text>
+        </View>
+      ))}
+    </Screen>
+  );
+}

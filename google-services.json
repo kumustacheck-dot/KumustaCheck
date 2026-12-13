@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "582677345390",
+    "project_id": "kumustacheck-92693",
+    "storage_bucket": "kumustacheck-92693.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:582677345390:android:1c5edaff819f072554227f",
+        "android_client_info": {
+          "package_name": "com.kumustacheck.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANSkGjA-rr8FEXEUA7Eb5vyDVTcvI0a48"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

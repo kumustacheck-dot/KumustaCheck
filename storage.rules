@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Kumusta Moments media: circles/{circleId}/moments/{uid}/{file}
+// Members of a circle can view its photos and voice messages; each member can
+// only upload to, or delete from, their own folder.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember(circleId) {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/circles/$(circleId)).data.memberIds;
+    }
+
+    function hasBasic(circleId) {
+      return firestore.get(/databases/(default)/documents/circles/$(circleId)).data.plan in ['basic', 'plus', 'premium'];
+    }
+
+    match /circles/{circleId}/moments/{uid}/{fileName} {
+      allow read: if isMember(circleId);
+      allow create: if isMember(circleId) && hasBasic(circleId)
+        && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('audio/.*'));
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
