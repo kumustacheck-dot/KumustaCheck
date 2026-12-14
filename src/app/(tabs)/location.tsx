@@ -217,7 +217,7 @@ export default function LocationScreen() {
         <Button
           title={stopping ? 'Stopping…' : 'Stop sharing my location'}
           icon="eye-off-outline"
-          variant="ghost"
+          variant="dangerOutline"
           onPress={confirmStopSharing}
           loading={stopping}
         />

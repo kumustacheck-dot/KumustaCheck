@@ -42,7 +42,7 @@ export function Screen({
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'ghost';
 
 export function Button({
   title,
@@ -97,6 +97,8 @@ const buttonVariants: Record<ButtonVariant, { bg: string; fg: string; border: st
   primary: { bg: colors.primary, fg: colors.white, border: colors.primary },
   secondary: { bg: colors.surface, fg: colors.primaryDark, border: colors.primary },
   danger: { bg: colors.danger, fg: colors.white, border: colors.danger },
+  // Stopping or turning something off: red, but quieter than the filled SOS style.
+  dangerOutline: { bg: colors.surface, fg: colors.danger, border: colors.danger },
   ghost: { bg: 'transparent', fg: colors.primaryDark, border: 'transparent' },
 };
 
