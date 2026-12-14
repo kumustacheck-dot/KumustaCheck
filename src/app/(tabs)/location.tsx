@@ -9,7 +9,7 @@ import { FamilyMap, FamilyPinList, familyPins } from '../../components/FamilyMap
 import { PlanBadge, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
 import { answerLocationRequest, requestLocation, updateMyMember } from '../../lib/api';
-import { startLiveSharing, stopLiveSharing } from '../../lib/background';
+import { isSharingLocation, startLiveSharing, stopAllLocationSharing, stopLiveSharing } from '../../lib/background';
 import { mapsUrl, relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { mapsEnabled } from '../../lib/maps';
@@ -48,6 +48,7 @@ export default function LocationScreen() {
   const now = useNow();
   const [asking, setAsking] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const others = members.filter((m) => m.uid !== me.uid);
 
   const requests = useLiveQuery<LocationRequest>(
@@ -99,6 +100,35 @@ export default function LocationScreen() {
     } finally {
       setLiveBusy(false);
     }
+  }
+
+  function confirmStopSharing() {
+    const hasSchedules = (me.locationSchedules?.length ?? 0) > 0;
+    Alert.alert(
+      'Stop sharing your location?',
+      'Your family will no longer see where you are' +
+        (myLive ? ', and live location turns off' : '') +
+        (hasSchedules ? '. Your location schedules will be turned off too' : '') +
+        ". We'll let them know you stopped. You can share again anytime.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Stop sharing',
+          style: 'destructive',
+          onPress: async () => {
+            setStopping(true);
+            try {
+              await stopAllLocationSharing(circle.id, me);
+              Alert.alert('Location sharing stopped', 'Your family has been told.');
+            } catch (e) {
+              Alert.alert('Could not stop sharing', friendlyError(e));
+            } finally {
+              setStopping(false);
+            }
+          },
+        },
+      ],
+    );
   }
 
   function toggleLive(on: boolean) {
@@ -182,6 +212,16 @@ export default function LocationScreen() {
           style={{ flex: 1, paddingHorizontal: space.sm }}
         />
       </Row>
+
+      {isSharingLocation(me, now) && (
+        <Button
+          title={stopping ? 'Stopping…' : 'Stop sharing my location'}
+          icon="eye-off-outline"
+          variant="ghost"
+          onPress={confirmStopSharing}
+          loading={stopping}
+        />
+      )}
 
       {asking && (
         <Card>

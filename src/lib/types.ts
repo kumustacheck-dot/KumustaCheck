@@ -284,6 +284,7 @@ export type NotificationType =
   | 'calendar'
   | 'location_request'
   | 'location_response'
+  | 'location_stopped'
   | 'plan'
   | 'trip'
   | 'pulse'

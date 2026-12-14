@@ -21,7 +21,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { auth, db } from './firebase';
 import { type PlanId, hasFeature } from './plans';
-import { notify } from './notify';
+import { notify, othersIn } from './notify';
 import { activeScheduleEnd } from './schedules';
 import type { Member, Place } from './types';
 
@@ -130,6 +130,47 @@ export async function stopLiveSharing(circleId: string, member: Member, plan: Pl
     await Location.stopLocationUpdatesAsync(LIVE_TASK).catch(() => {});
   }
   await updateDoc(doc(db, 'circles', circleId, 'members', member.uid), { liveUntil: null, liveLocation: null });
+  await tellFamilySharingStopped(circleId, member, 'live');
+}
+
+/** True when the family can currently see where this member is (last shared spot or live). */
+export function isSharingLocation(member: Member, now = Date.now()): boolean {
+  const live = (member.liveUntil?.toMillis() ?? 0) > now && !!member.liveLocation;
+  return live || !!member.lastLocation || (member.locationSchedules?.length ?? 0) > 0;
+}
+
+/**
+ * "Stop sharing my location": stops live sharing and location schedules, removes
+ * the last shared location from the family's list, and tells the family.
+ * (Location posts in Updates stay; the author can delete them there.)
+ */
+export async function stopAllLocationSharing(circleId: string, member: Member) {
+  await Location.stopLocationUpdatesAsync(LIVE_TASK).catch(() => {});
+  await updateDoc(doc(db, 'circles', circleId, 'members', member.uid), {
+    liveUntil: null,
+    liveLocation: null,
+    lastLocation: null,
+    locationSchedules: [],
+  });
+  await tellFamilySharingStopped(circleId, member, 'all');
+}
+
+async function tellFamilySharingStopped(circleId: string, member: Member, what: 'all' | 'live') {
+  try {
+    await notify(circleId, await othersIn(circleId, member.uid), {
+      type: 'location_stopped',
+      title:
+        what === 'all'
+          ? `${member.displayName} stopped sharing their location`
+          : `${member.displayName} stopped sharing their live location`,
+      body: what === 'all' ? 'Their location is no longer shown. You can ask for it or call them.' : 'Their live location is no longer shown.',
+      url: '/location',
+      subjectUid: member.uid,
+    });
+  } catch (e) {
+    // A failed notice never undoes stopping.
+    console.warn('Notification failed', e);
+  }
 }
 
 /**
