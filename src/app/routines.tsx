@@ -152,7 +152,7 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
           label="Remind every day at"
           value={time}
           onChange={setTime}
-          hint="Their phone reminds them at this time until it's ticked."
+          hint="A reminder pops up at this time every day until it's ticked."
         />
       )}
       <Text style={styles.label}>Who is it for?</Text>
