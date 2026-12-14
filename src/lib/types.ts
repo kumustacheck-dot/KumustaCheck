@@ -161,6 +161,8 @@ export interface Routine {
   assigneeName: string | null;
   createdBy: string;
   createdAt?: Timestamp;
+  /** "HH:mm" to remind the person it is for every day, or null for a plain checklist item. */
+  time?: string | null;
   /** Local date (YYYY-MM-DD) it was last done, by whom. */
   doneDate?: string | null;
   doneBy?: string | null;

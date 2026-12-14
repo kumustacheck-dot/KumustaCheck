@@ -222,7 +222,7 @@ export default function LocationScreen() {
             {myStatus ? statusLabel(myStatus) : 'Where are you? Where are you going?'}
           </Text>
           <Text style={styles.hint}>
-            {myStatus ? `Set ${relativeTime(myStatus.at?.toDate())} · tap to change` : 'Tell your family in words, e.g. "At School" or "Heading home"'}
+            {myStatus ? `${relativeTime(myStatus.at?.toDate()) || 'Just now'} · tap to change` : 'Tell your family in words, e.g. "At School" or "Heading home"'}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.primaryDark} />

@@ -6,12 +6,21 @@ import { Button, ErrorText, Field, Loading, Row, Screen, styles } from '../compo
 import { DateField, dateToYmd } from '../components/DateField';
 import { TimeField } from '../components/TimeField';
 import { useCircle } from '../context/SessionContext';
+import { Ionicons } from '@expo/vector-icons';
 import { deleteEvent, saveEvent } from '../lib/api';
+import { formatTime } from '../lib/dates';
 import { friendlyError } from '../lib/errors';
 import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { CalendarEvent } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+
+/** "Monday, December 14, 2026, 7:00 PM" (or "…, all day"). */
+function whenLabel(ymd: string, time: string | null) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const day = new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return `${day}, ${time ? formatTime(time) : 'all day'}`;
+}
 
 /** Add or edit a family calendar event or milestone. */
 export default function EventScreen() {
@@ -30,8 +39,9 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
   const { circle, me } = useCircle();
   const [title, setTitle] = useState(existing?.title ?? '');
   const [date, setDate] = useState(existing?.date ?? initialDate);
-  const [allDay, setAllDay] = useState(existing ? existing.time == null : true);
-  const [time, setTime] = useState(existing?.time ?? '18:00');
+  // New activities get a time by default (e.g. Family dinner at 7:00 PM); milestones are all day.
+  const [allDay, setAllDay] = useState(existing ? existing.time == null : false);
+  const [time, setTime] = useState(existing?.time ?? '19:00');
   const [kind, setKind] = useState<CalendarEvent['kind']>(existing?.kind ?? 'event');
   const [note, setNote] = useState(existing?.note ?? '');
   const [busy, setBusy] = useState(false);
@@ -75,7 +85,10 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
           return (
             <Pressable
               key={k}
-              onPress={() => setKind(k)}
+              onPress={() => {
+                setKind(k);
+                if (!existing) setAllDay(k === 'milestone');
+              }}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               style={{
@@ -109,16 +122,33 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
       />
       <DateField label="Date" value={date} onChange={setDate} />
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={styles.label}>All day</Text>
-        <Switch value={allDay} onValueChange={setAllDay} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.white} accessibilityLabel="All day" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.label}>Set a time</Text>
+          <Text style={styles.hint}>{allDay ? 'Off: shown as all day' : 'e.g. dinner at 7:00 PM'}</Text>
+        </View>
+        <Switch
+          value={!allDay}
+          onValueChange={(on) => setAllDay(!on)}
+          trackColor={{ true: colors.primary, false: colors.border }}
+          thumbColor={colors.white}
+          accessibilityLabel="Set a time"
+        />
       </Row>
       {!allDay && <TimeField label="Time" value={time} onChange={setTime} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Ionicons name="calendar" size={20} color={colors.primaryDark} />
+        <Text style={[styles.body, { flex: 1, fontWeight: '700', color: colors.primaryDark }]}>
+          {whenLabel(date, allDay ? null : time)}
+        </Text>
+      </View>
       <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={120} placeholder="e.g. Kuya JC will drive" />
       <View style={{ backgroundColor: colors.primarySoft, padding: space.sm, borderRadius: radius.md }}>
         <Text style={styles.hint}>
           {kind === 'milestone'
             ? 'The family is reminded the day before and on the day, every year.'
-            : 'The family is reminded on the morning of the event.'}
+            : allDay
+              ? 'The family is reminded on the morning of the event.'
+              : 'The family is reminded on the morning of the event and 1 hour before it starts.'}
         </Text>
       </View>
       <ErrorText>{error}</ErrorText>

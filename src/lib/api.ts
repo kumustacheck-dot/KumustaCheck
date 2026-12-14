@@ -23,7 +23,7 @@ import {
 import { File } from 'expo-file-system';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import { auth, db } from './firebase';
-import { localDate, localMinutes, parseTime } from './dates';
+import { formatTime, localDate, localMinutes, parseTime } from './dates';
 import { notify, othersIn } from './notify';
 import { PLANS, TRIAL_DAYS, hasFeature, type PlanId } from './plans';
 import { MISSED_GRACE_MINUTES } from './status';
@@ -435,11 +435,14 @@ export async function addRoutine(
   createdBy: string,
   title: string,
   assignee: { uid: string; displayName: string } | null,
+  time: string | null = null,
+  createdByName = '',
 ) {
   await addDoc(collection(db, 'circles', circleId, 'routines'), {
     title: title.trim(),
     assigneeId: assignee?.uid ?? null,
     assigneeName: assignee?.displayName ?? null,
+    time,
     createdBy,
     createdAt: serverTimestamp(),
     doneDate: null,
@@ -447,6 +450,17 @@ export async function addRoutine(
     doneByName: null,
     doneAt: null,
   });
+  // A timed routine for someone else: tell them, so their phone sets up the daily reminder.
+  if (time && assignee && assignee.uid !== createdBy) {
+    await quietly(
+      notify(circleId, [assignee.uid], {
+        type: 'routine',
+        title: `⏰ New daily reminder: ${title.trim()}`,
+        body: `${createdByName || 'Your family'} set it for ${formatTime(time)} every day. Tap to see your routines.`,
+        url: '/routines',
+      }),
+    );
+  }
 }
 
 export async function setRoutineDone(

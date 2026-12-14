@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, orderBy, query } from '@react-native-firebase/firestore';
-import { Body, Button, Card, EmptyState, ErrorText, Field, Heading, Loading, Row, Screen, styles } from '../components/ui';
+import { Body, Button, Card, EmptyState, ErrorText, Field, Heading, Loading, Row, Screen, styles, type IconName } from '../components/ui';
+import { TimeField } from '../components/TimeField';
 import { useCircle } from '../context/SessionContext';
 import { addRoutine, deleteRoutine, setRoutineDone } from '../lib/api';
-import { localDate, relativeTime } from '../lib/dates';
+import { formatTime, localDate, relativeTime } from '../lib/dates';
 import { friendlyError } from '../lib/errors';
 import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
@@ -25,7 +26,10 @@ export default function Routines() {
 
   return (
     <Screen>
-      <Body muted>Shared daily routines, like meals or medicine. Your family is notified when an item is done.</Body>
+      <Body muted>
+        Shared daily routines, like meals or medicine. Add a time to remind the person every day. Your family is notified
+        when an item is done.
+      </Body>
 
       {routines.data.length === 0 && !adding && (
         <EmptyState icon="list-outline" title="No routines yet" body="Add one, e.g. &quot;Take blood pressure medicine&quot;." />
@@ -67,7 +71,8 @@ export default function Routines() {
     onToggle: (done: boolean) => void;
     onDelete: () => void;
   }) {
-    const who = routine.assigneeName ? `For ${routine.assigneeId === me.uid ? 'you' : routine.assigneeName}` : 'Anyone';
+    const forWho = routine.assigneeName ? `For ${routine.assigneeId === me.uid ? 'you' : routine.assigneeName}` : 'Anyone';
+    const who = routine.time ? `Every day at ${formatTime(routine.time)} · ${forWho}` : forWho;
     const doneBy = done
       ? `Done by ${routine.doneBy === me.uid ? 'you' : routine.doneByName} ${relativeTime(routine.doneAt?.toDate())}`
       : who;
@@ -102,6 +107,8 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
   const { circle, me } = useCircle();
   const [title, setTitle] = useState('');
   const [assignee, setAssignee] = useState<Member | null>(null);
+  const [timed, setTimed] = useState(false);
+  const [time, setTime] = useState('09:00');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -109,7 +116,7 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
     if (!title.trim()) return setError('Please describe the routine.');
     setBusy(true);
     try {
-      await addRoutine(circle.id, me.uid, title, assignee);
+      await addRoutine(circle.id, me.uid, title, assignee, timed ? time : null, me.displayName);
       onDone();
     } catch (e) {
       setError(friendlyError(e));
@@ -122,7 +129,32 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
   return (
     <Card style={{ gap: space.md }}>
       <Heading>New routine</Heading>
-      <Field label="What needs doing?" value={title} onChangeText={setTitle} placeholder="e.g. Eat lunch" />
+      <Field label="What needs doing?" value={title} onChangeText={setTitle} placeholder="e.g. Drink medicine" maxLength={120} />
+      <Text style={styles.label}>What kind?</Text>
+      <Row style={{ gap: space.sm, alignItems: 'stretch' }}>
+        <KindOption
+          title="Checklist only"
+          detail="Tick it when done, e.g. eat lunch"
+          icon="checkbox-outline"
+          selected={!timed}
+          onPress={() => setTimed(false)}
+        />
+        <KindOption
+          title="Remind at a time"
+          detail="A daily alarm, e.g. medicine at 9 AM"
+          icon="alarm-outline"
+          selected={timed}
+          onPress={() => setTimed(true)}
+        />
+      </Row>
+      {timed && (
+        <TimeField
+          label="Remind every day at"
+          value={time}
+          onChange={setTime}
+          hint="Their phone reminds them at this time until it's ticked."
+        />
+      )}
       <Text style={styles.label}>Who is it for?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {options.map((m) => {
@@ -152,11 +184,61 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
           );
         })}
       </View>
+      {timed && (
+        <Body muted>
+          {assignee && assignee.uid !== me.uid
+            ? `${assignee.displayName}'s phone will remind them at ${formatTime(time)} every day. They need to open KumustaCheck once to turn it on.`
+            : assignee
+              ? `Your phone will remind you at ${formatTime(time)} every day.`
+              : `Everyone's phone will remind them at ${formatTime(time)} every day.`}
+        </Body>
+      )}
       <ErrorText>{error}</ErrorText>
       <Row>
         <Button title="Cancel" variant="ghost" onPress={onDone} style={{ flex: 1 }} />
         <Button title="Add" onPress={save} loading={busy} style={{ flex: 1 }} />
       </Row>
     </Card>
+  );
+}
+
+function KindOption({
+  title,
+  detail,
+  icon,
+  selected,
+  onPress,
+}: {
+  title: string;
+  detail: string;
+  icon: IconName;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${title}. ${detail}`}
+      style={{
+        flex: 1,
+        gap: 2,
+        padding: space.sm,
+        minHeight: 52,
+        borderRadius: radius.md,
+        borderWidth: 2,
+        borderColor: colors.primary,
+        backgroundColor: selected ? colors.primary : colors.surface,
+      }}
+    >
+      <Row style={{ gap: space.xs }}>
+        <Ionicons name={icon} size={20} color={selected ? colors.white : colors.primaryDark} />
+        <Text style={{ fontSize: font.body, fontWeight: '700', color: selected ? colors.white : colors.primaryDark, flexShrink: 1 }}>
+          {title}
+        </Text>
+      </Row>
+      <Text style={{ fontSize: 13, color: selected ? colors.white : colors.textMuted }}>{detail}</Text>
+    </Pressable>
   );
 }

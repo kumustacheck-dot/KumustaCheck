@@ -1,9 +1,9 @@
 // Family calendar reminders (Family Basic), scheduled as local notifications
 // on each phone (no server on the free Spark plan): at 7:00 AM on the day of an
-// event or milestone, and 7:00 AM the day before a milestone.
+// event or milestone, 1 hour before a timed event, and 7:00 AM the day before a milestone.
 import * as Notifications from 'expo-notifications';
 import { upcoming } from './calendar';
-import { formatTime, localDate } from './dates';
+import { formatTime, localDate, parseTime } from './dates';
 import { CHANNELS } from './notifications';
 import type { CalendarEvent } from './types';
 
@@ -38,6 +38,17 @@ export async function syncCalendarReminders(events: CalendarEvent[], enabled: bo
       title: e.kind === 'milestone' ? `🎉 Today: ${e.title}` : `📅 Today${when}: ${e.title}`,
       body,
     });
+    if (e.time) {
+      const [y, m, d] = date.split('-').map(Number);
+      const { hour, minute } = parseTime(e.time);
+      const before = new Date(y, m - 1, d, hour - 1, minute, 0, 0);
+      reminders.push({
+        id: `${PREFIX}${e.id}-${date}-1h`,
+        when: before,
+        title: `📅 In 1 hour (${formatTime(e.time)}): ${e.title}`,
+        body,
+      });
+    }
     if (e.kind === 'milestone') {
       reminders.push({ id: `${PREFIX}${e.id}-${date}-eve`, when: at7(date, 1), title: `🎉 Tomorrow: ${e.title}`, body });
     }

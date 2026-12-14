@@ -11,8 +11,9 @@ import { syncLiveSharing } from '../../lib/background';
 import { syncCalendarReminders } from '../../lib/calendarReminders';
 import { db } from '../../lib/firebase';
 import { hasFeature } from '../../lib/plans';
+import { syncRoutineReminders } from '../../lib/routineReminders';
 import { registerBackgroundSweep, runSweep } from '../../lib/sweep';
-import type { CalendarEvent } from '../../lib/types';
+import type { CalendarEvent, Routine } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
 import { colors, font } from '../../lib/theme';
 
@@ -102,6 +103,18 @@ export default function TabsLayout() {
     // eventsKey captures the parts of events.data that matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventsKey, calendarOn, events.loading]);
+
+  // Daily routine reminders ("Drink medicine at 9:00 AM") for routines that are for me or anyone.
+  const routines = useLiveQuery<Routine>(collection(db, 'circles', circleId, 'routines'), `tab-routines:${circleId}`);
+  const routinesKey = routines.data
+    .map((r) => `${r.id}:${r.time ?? ''}:${r.assigneeId ?? ''}:${r.doneDate ?? ''}:${r.title}`)
+    .join('|');
+  useEffect(() => {
+    if (routines.loading) return;
+    syncRoutineReminders(routines.data, me.uid).catch(() => {});
+    // routinesKey captures the parts of routines.data that matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routinesKey, me.uid, routines.loading]);
 
   return (
     <Tabs
