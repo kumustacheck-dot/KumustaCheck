@@ -3,37 +3,19 @@ import { Alert, Pressable, SectionList, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
-import { EmptyState, Loading, Row, styles, type IconName } from '../components/ui';
+import { EmptyState, Loading, Row, styles } from '../components/ui';
 import { CallButton } from '../components/family';
+import { NOTICE_LOOK } from '../components/noticeLook';
 import { PlanBadge } from '../components/plan';
 import { useCircle } from '../context/SessionContext';
 import { markAllNotificationsRead, markCheckedOn, markNotificationHandled } from '../lib/api';
 import { friendlyError } from '../lib/errors';
 import { db } from '../lib/firebase';
-import type { PlanId } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
-import type { AppNotification, Member, NotificationType } from '../lib/types';
+import type { AppNotification, Member } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 
-const LOOK: Record<NotificationType, { icon: IconName; color: string; bg: string; plan?: PlanId }> = {
-  missed_checkin: { icon: 'time-outline', color: colors.call, bg: colors.callSoft },
-  sos: { icon: 'warning-outline', color: colors.danger, bg: colors.dangerSoft },
-  sos_resolved: { icon: 'shield-checkmark-outline', color: colors.primary, bg: colors.primarySoft },
-  followup: { icon: 'people-outline', color: colors.primary, bg: colors.primarySoft },
-  checkin: { icon: 'checkmark', color: colors.primary, bg: colors.primarySoft },
-  routine: { icon: 'list-outline', color: colors.primary, bg: colors.primarySoft },
-  post: { icon: 'chatbubble-outline', color: colors.primary, bg: colors.primarySoft },
-  comment: { icon: 'chatbubbles-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
-  calendar: { icon: 'calendar-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
-  location_request: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
-  location_response: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
-  plan: { icon: 'star-outline', color: '#7E22CE', bg: '#F1E4FD' },
-  trip: { icon: 'flag-outline', color: '#7E22CE', bg: '#F1E4FD', plan: 'plus' },
-  pulse: { icon: 'pulse-outline', color: '#7E22CE', bg: '#F1E4FD', plan: 'plus' },
-  smart_alert: { icon: 'alert-circle-outline', color: colors.call, bg: colors.callSoft, plan: 'plus' },
-  support: { icon: 'help-buoy-outline', color: colors.primary, bg: colors.primarySoft },
-  circle: { icon: 'people-outline', color: colors.primary, bg: colors.primarySoft },
-};
+const LOOK = NOTICE_LOOK;
 
 function dayLabel(d: Date | undefined): string {
   if (!d) return 'TODAY';

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
 import { Body, Card, ErrorText, Row, Screen, styles } from '../../components/ui';
 import { MemberStatusRow } from '../../components/family';
+import { AlertsCard, ComingUpCard, FeatureGrid, LatestUpdatesCard, OnTheWayCard } from '../../components/dashboard';
 import { HeaderBell } from '../../components/HeaderBell';
 import { useCircle } from '../../context/SessionContext';
 import { checkIn, setRoutineDone } from '../../lib/api';
@@ -166,6 +167,9 @@ export default function Home() {
         )}
       </Card>
 
+      <AlertsCard />
+      <OnTheWayCard />
+
       <Card>
         <Pressable onPress={() => router.push('/routines')} accessibilityRole="button" accessibilityLabel="Open Routine Checklist">
           <Row style={{ justifyContent: 'space-between' }}>
@@ -204,6 +208,10 @@ export default function Home() {
           );
         })}
       </Card>
+
+      <LatestUpdatesCard />
+      <ComingUpCard today={today} />
+      <FeatureGrid />
 
       <Pressable
         onPress={() => router.push('/sos')}
