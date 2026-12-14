@@ -12,6 +12,7 @@ import { answerLocationRequest, requestLocation, updateMyMember } from '../../li
 import { startLiveSharing, stopLiveSharing } from '../../lib/background';
 import { mapsUrl, relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
+import { mapsEnabled } from '../../lib/maps';
 import { db } from '../../lib/firebase';
 import { getCurrentLocation } from '../../lib/location';
 import { describeDays } from '../../lib/schedules';
@@ -124,11 +125,14 @@ export default function LocationScreen() {
       {can('liveLocation') ? (
         <View style={{ gap: space.xs }}>
           <FamilyMap pins={pins} myUid={me.uid} />
-          <Text style={styles.hint}>
-            {pins.length === 0
-              ? 'No one is sharing a location right now.'
-              : `${pins.filter((p) => p.live).length} sharing live · others show their last shared location`}
-          </Text>
+          {/* Without a map, the empty list already says no one has shared. */}
+          {(mapsEnabled || pins.length > 0) && (
+            <Text style={styles.hint}>
+              {pins.length === 0
+                ? 'No one is sharing a location right now.'
+                : `${pins.filter((p) => p.live).length} sharing live · others show their last shared location`}
+            </Text>
+          )}
         </View>
       ) : (
         <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primaryHalo }}>
