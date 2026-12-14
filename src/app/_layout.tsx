@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '../context/SessionContext';
-import { Loading } from '../components/ui';
+import { BackButton } from '../components/BackButton';
+import { Splash } from '../components/Splash';
 import { setUpNotificationChannels } from '../lib/notifications';
 import { configureGoogleSignIn } from '../lib/googleSignIn';
 // Registers the background location tasks (Live location, Safe Arrival) at start-up.
@@ -13,6 +14,9 @@ import '../lib/sweep';
 import { colors, font } from '../lib/theme';
 
 configureGoogleSignIn();
+
+/** Keep the splash up at least this long at launch, so the logo doesn't just flash. */
+const MIN_SPLASH_MS = 1200;
 
 export default function RootLayout() {
   useEffect(() => {
@@ -35,7 +39,17 @@ function RootNavigator() {
   const inCircle = signedIn && circle != null && me != null;
   useNotificationTaps(inCircle);
 
-  if (initializing || circleLoading) return <Loading />;
+  const [splashTimeUp, setSplashTimeUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSplashTimeUp(true), MIN_SPLASH_MS);
+    return () => clearTimeout(t);
+  }, []);
+
+  // At launch: restore the Firebase session. After sign-in: check whether the
+  // user already belongs to a family circle (users/{uid}.circleId, then the
+  // circle and their member record). The guards below route on the result.
+  if (!splashTimeUp || initializing) return <Splash />;
+  if (circleLoading) return <Splash label="Getting your family circle ready…" />;
 
   return (
     <Stack
@@ -54,9 +68,16 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && !inCircle}>
-        <Stack.Screen name="onboarding/index" options={{ title: 'Welcome', headerBackVisible: false }} />
-        <Stack.Screen name="onboarding/create" options={{ title: 'Create a family circle' }} />
-        <Stack.Screen name="onboarding/join" options={{ title: 'Join a family circle' }} />
+        {/* onboarding/index sets its own Back: Sign-In is the screen before it, so Back signs out. */}
+        <Stack.Screen name="onboarding/index" options={{ title: 'Set up your circle' }} />
+        <Stack.Screen
+          name="onboarding/create"
+          options={{ title: 'Create a Family Circle', headerLeft: () => <BackButton /> }}
+        />
+        <Stack.Screen
+          name="onboarding/join"
+          options={{ title: 'Join via Invitation Code', headerLeft: () => <BackButton /> }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={inCircle}>

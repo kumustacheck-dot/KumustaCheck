@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { BackButton } from '../../components/BackButton';
 import { colors, font } from '../../lib/theme';
 
 export default function AuthLayout() {
@@ -11,6 +12,9 @@ export default function AuthLayout() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
         headerBackButtonDisplayMode: 'minimal',
+        headerTitleAlign: 'center',
+        // The same large "Back" on every sign-in screen (Sign-In itself has no header).
+        headerLeft: () => <BackButton />,
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />

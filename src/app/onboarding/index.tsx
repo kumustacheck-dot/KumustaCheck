@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, View } from 'react-native';
+import { Stack, router } from 'expo-router';
+import { BackButton, useBackHandler } from '../../components/BackButton';
 import { Body, Button, Card, ErrorText, Field, Heading, Screen, Title } from '../../components/ui';
 import { TimeField } from '../../components/TimeField';
 import { useSession } from '../../context/SessionContext';
@@ -17,6 +18,17 @@ export default function Onboarding() {
   const [time, setTime] = useState(DEFAULT_CHECK_IN_TIME);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // The screen before this one is Sign-In, so going back means signing out.
+  // Ask first, so nobody loses their place by accident.
+  const confirmBack = useCallback(() => {
+    Alert.alert('Go back to sign in?', "You'll be signed out. You can sign in again any time.", [
+      { text: 'Stay here', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOut().catch(() => {}) },
+    ]);
+    return true; // handled: don't close the app
+  }, [signOut]);
+  useBackHandler(confirmBack);
 
   async function go(next: 'create' | 'join') {
     setError('');
@@ -41,6 +53,7 @@ export default function Onboarding() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ headerLeft: () => <BackButton onPress={confirmBack} disabled={busy} /> }} />
       <Title>Kumusta! 👋</Title>
       <Body muted>
         Each day you'll tap one big "I'm Okay" button. If you forget, your family circle gets a gentle alert so
@@ -66,13 +79,14 @@ export default function Onboarding() {
       <ErrorText>{error}</ErrorText>
 
       <Card style={{ gap: space.md }}>
-        <Heading>Is your family already on KumustaCheck?</Heading>
-        <Button title="Join with an invite code" icon="key" onPress={() => go('join')} disabled={busy} />
+        <Heading>Set up your family circle</Heading>
+        <Body muted>Start a new circle for your family, or join one with the code a family member sent you.</Body>
+        <Button title="Create a Family Circle" icon="people" onPress={() => go('create')} disabled={busy} />
         <Button
-          title="Start a new family circle"
-          icon="people"
+          title="Join via Invitation Code"
+          icon="key"
           variant="secondary"
-          onPress={() => go('create')}
+          onPress={() => go('join')}
           disabled={busy}
         />
       </Card>

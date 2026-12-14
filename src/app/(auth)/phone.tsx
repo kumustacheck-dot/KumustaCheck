@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { Stack } from 'expo-router';
 import { signInWithPhoneNumber, type ConfirmationResult } from '@react-native-firebase/auth';
+import { BackButton, goBack, useBackHandler } from '../../components/BackButton';
 import { Body, Button, ErrorText, Field, Screen } from '../../components/ui';
 import { auth } from '../../lib/firebase';
 import { friendlyError } from '../../lib/errors';
@@ -11,6 +13,16 @@ export default function PhoneSignIn() {
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // On the code step, Back returns to the number step instead of leaving the screen.
+  const onBack = useCallback(() => {
+    if (!confirmation) return goBack();
+    setConfirmation(null);
+    setCode('');
+    setError('');
+    return true;
+  }, [confirmation]);
+  useBackHandler(onBack);
 
   async function sendCode() {
     setError('');
@@ -38,6 +50,7 @@ export default function PhoneSignIn() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ headerLeft: () => <BackButton onPress={onBack} /> }} />
       {!confirmation ? (
         <>
           <Body muted>We'll send a 6-digit code by SMS to confirm it's you.</Body>
@@ -67,7 +80,7 @@ export default function PhoneSignIn() {
           />
           <ErrorText>{error}</ErrorText>
           <Button title="Confirm" onPress={confirmCode} loading={busy} disabled={code.trim().length !== 6} />
-          <Button title="Use a different number" variant="ghost" onPress={() => setConfirmation(null)} />
+          <Button title="Use a different number" variant="ghost" onPress={onBack} />
         </>
       )}
     </Screen>

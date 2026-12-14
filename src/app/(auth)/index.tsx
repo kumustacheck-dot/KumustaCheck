@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import { signInWithEmailAndPassword } from '@react-native-firebase/auth';
-import { Ionicons } from '@expo/vector-icons';
+import { Logo } from '../../components/Splash';
 import { Body, Button, ErrorText, Field, Screen } from '../../components/ui';
 import { auth } from '../../lib/firebase';
 import { friendlyError } from '../../lib/errors';
@@ -42,8 +42,7 @@ export default function SignIn() {
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']} contentStyle={{ justifyContent: 'center', gap: space.lg }}>
       <View style={{ alignItems: 'center', gap: space.sm, marginBottom: space.md }}>
-        <Ionicons name="heart-circle" size={88} color={colors.primary} />
-        <Text style={{ fontSize: font.huge, fontWeight: '800', color: colors.text }}>KumustaCheck</Text>
+        <Logo />
         <Body muted style={{ textAlign: 'center' }}>A daily "I'm Okay" for the whole family.</Body>
       </View>
 
