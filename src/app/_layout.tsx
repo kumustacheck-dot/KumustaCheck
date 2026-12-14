@@ -116,6 +116,8 @@ function RootNavigator() {
         <Stack.Screen name="pulse" options={{ title: 'Family Pulse' }} />
         <Stack.Screen name="safe-arrival" options={{ title: 'Safe Arrival' }} />
         <Stack.Screen name="place" options={{ title: 'Add a place', presentation: 'modal' }} />
+        <Stack.Screen name="status" options={{ title: 'My status', presentation: 'modal' }} />
+        <Stack.Screen name="share-location" options={{ title: 'Send my location', presentation: 'modal' }} />
         <Stack.Screen name="voice-check-in" options={{ title: 'Check in by voice', presentation: 'modal' }} />
         <Stack.Screen name="location-schedules" options={{ title: 'Location schedules' }} />
         <Stack.Screen name="settings/sms" options={{ title: 'SMS alerts' }} />

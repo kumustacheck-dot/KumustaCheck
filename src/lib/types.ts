@@ -10,6 +10,15 @@ export interface GeoPoint {
   latitude: number;
   longitude: number;
   accuracy?: number | null;
+  /** Readable place ("Malate, Manila"), saved by the sharing phone when it could look it up. */
+  placeName?: string | null;
+}
+
+/** "I'm at / Heading to" status that a member shows the family. */
+export interface MemberStatus {
+  kind: 'at' | 'heading';
+  text: string;
+  at: Timestamp | null;
 }
 
 /** users/{uid} */
@@ -84,6 +93,8 @@ export interface Member {
   liveUntil?: Timestamp | null;
   /** Family Premium: share location automatically during these times. */
   locationSchedules?: LocationSchedule[];
+  /** "I'm at school" / "Heading to Lola's house" (hidden after STATUS_MAX_AGE_HOURS). */
+  status?: MemberStatus | null;
   /** Family Premium: receive SMS alerts (default on when a mobile number is set). */
   smsAlerts?: boolean;
   joinedAt?: Timestamp;
@@ -285,6 +296,7 @@ export type NotificationType =
   | 'location_request'
   | 'location_response'
   | 'location_stopped'
+  | 'status'
   | 'plan'
   | 'trip'
   | 'pulse'

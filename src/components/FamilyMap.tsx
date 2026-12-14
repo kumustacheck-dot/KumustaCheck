@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
-import { avatarColor, MemberAvatar } from './family';
+import { avatarColor, MemberAvatar, StatusLine } from './family';
 import { Body, Row, styles } from './ui';
 import { mapsUrl, relativeTime } from '../lib/dates';
 import { mapsEnabled } from '../lib/maps';
-import { colors, radius, space } from '../lib/theme';
+import { usePlaceName } from '../lib/placeName';
+import { colors, font, radius, space } from '../lib/theme';
 import type { GeoPoint, Member } from '../lib/types';
 
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
@@ -29,29 +30,38 @@ export function familyPins(members: Member[], now: number): MapPin[] {
   return pins;
 }
 
+/** One member's location: name, place ("Malate, Manila"), when, and their status. Opens in Maps. */
+function PinRow({ pin: p, myUid }: { pin: MapPin; myUid: string }) {
+  const place = usePlaceName(p.point);
+  const when = p.live ? `Live · ${relativeTime(p.at) || 'now'}` : `Shared ${relativeTime(p.at) || 'just now'}`;
+  const name = p.member.uid === myUid ? 'You' : p.member.displayName;
+  return (
+    <Pressable
+      onPress={() => Linking.openURL(mapsUrl(p.point.latitude, p.point.longitude))}
+      accessibilityRole="link"
+      accessibilityLabel={`${p.member.displayName}${place ? `, near ${place}` : ''}, ${p.live ? 'sharing live' : `shared ${relativeTime(p.at)}`}. Open in Maps`}
+    >
+      <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm, alignItems: 'flex-start' }}>
+        <MemberAvatar member={p.member} size={36} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[styles.body, { fontWeight: '700' }]}>{name}</Text>
+          {place ? <Text style={[styles.body, { fontSize: font.small }]}>{place}</Text> : null}
+          <Text style={[styles.hint, p.live && { color: colors.primary }]}>{when}</Text>
+          <StatusLine member={p.member} />
+        </View>
+        <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
+      </Row>
+    </Pressable>
+  );
+}
+
 /** Each shared location as a row that opens the phone's maps app. */
 export function FamilyPinList({ pins, myUid, emptyText }: { pins: MapPin[]; myUid: string; emptyText: string }) {
   if (pins.length === 0) return <Body muted>{emptyText}</Body>;
   return (
     <>
       {pins.map((p) => (
-        <Pressable
-          key={p.member.uid}
-          onPress={() => Linking.openURL(mapsUrl(p.point.latitude, p.point.longitude))}
-          accessibilityRole="link"
-          accessibilityLabel={`${p.member.displayName}, ${p.live ? 'sharing live' : `shared ${relativeTime(p.at)}`}. Open in Maps`}
-        >
-          <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm }}>
-            <MemberAvatar member={p.member} size={36} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.body, { fontWeight: '700' }]}>{p.member.uid === myUid ? 'You' : p.member.displayName}</Text>
-              <Text style={[styles.hint, p.live && { color: colors.primary }]}>
-                {p.live ? `Live · ${relativeTime(p.at) || 'now'}` : `Shared ${relativeTime(p.at) || 'just now'}`}
-              </Text>
-            </View>
-            <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
-          </Row>
-        </Pressable>
+        <PinRow key={p.member.uid} pin={p} myUid={myUid} />
       ))}
     </>
   );

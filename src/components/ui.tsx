@@ -276,3 +276,25 @@ export const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.lg },
   listItem: { paddingVertical: space.md, minHeight: touchTarget },
 });
+
+/** A pill-shaped choice, e.g. a preset name or radius. */
+export function Chip({ label, selected = false, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={{
+        paddingHorizontal: space.md,
+        minHeight: 44,
+        justifyContent: 'center',
+        borderRadius: radius.round,
+        backgroundColor: selected ? colors.primarySoft : colors.surface,
+        borderWidth: 1,
+        borderColor: selected ? colors.primary : colors.border,
+      }}
+    >
+      <Text style={{ fontSize: font.small, fontWeight: '700', color: selected ? colors.primaryDark : colors.text }}>{label}</Text>
+    </Pressable>
+  );
+}

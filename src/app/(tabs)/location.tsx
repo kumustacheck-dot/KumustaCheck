@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
 import { Body, Button, Card, Row, Screen, styles, type IconName } from '../../components/ui';
 import { MemberAvatar } from '../../components/family';
+import { PlaceText } from '../../components/LocationLink';
 import { FamilyMap, FamilyPinList, familyPins } from '../../components/FamilyMap';
 import { PlanBadge, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
@@ -13,6 +14,7 @@ import { isSharingLocation, startLiveSharing, stopAllLocationSharing, stopLiveSh
 import { mapsUrl, relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { mapsEnabled } from '../../lib/maps';
+import { activeStatus, statusLabel } from '../../lib/memberStatus';
 import { db } from '../../lib/firebase';
 import { getCurrentLocation } from '../../lib/location';
 import { describeDays } from '../../lib/schedules';
@@ -20,7 +22,6 @@ import type { PlanId } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { LocationRequest, Member } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
-import { useShareLocation } from '../../lib/useShareLocation';
 
 /** Current time, refreshed every 30 seconds (live sharing expiry, "x min ago"). */
 function useNow() {
@@ -44,7 +45,6 @@ function locationHint(total: number, live: number) {
 export default function LocationScreen() {
   const { circle, me, members } = useCircle();
   const { can, guard } = useFeatureGate();
-  const { share, sharing } = useShareLocation();
   const now = useNow();
   const [asking, setAsking] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
@@ -58,6 +58,7 @@ export default function LocationScreen() {
   const incoming = requests.data.filter((r) => r.toUid === me.uid && r.status === 'pending');
   const outgoing = requests.data.filter((r) => r.fromUid === me.uid).slice(0, 3);
   const pins = familyPins(members, now);
+  const myStatus = activeStatus(me, now);
   const liveUntil = me.liveUntil?.toMillis() ?? 0;
   const myLive = liveUntil > now;
 
@@ -197,12 +198,41 @@ export default function LocationScreen() {
         </Card>
       ))}
 
+      <Pressable
+        onPress={() => router.push('/status')}
+        accessibilityRole="button"
+        accessibilityLabel={myStatus ? `My status: ${statusLabel(myStatus)}. Change` : 'Tell your family where you are or where you are going'}
+        style={({ pressed }) => [
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            padding: space.md,
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: colors.primaryHalo,
+            backgroundColor: colors.primarySoft,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <Ionicons name={myStatus?.kind === 'heading' ? 'navigate-outline' : 'flag-outline'} size={24} color={colors.primaryDark} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>
+            {myStatus ? statusLabel(myStatus) : 'Where are you? Where are you going?'}
+          </Text>
+          <Text style={styles.hint}>
+            {myStatus ? `Set ${relativeTime(myStatus.at?.toDate())} · tap to change` : 'Tell your family in words, e.g. "At School" or "Heading home"'}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.primaryDark} />
+      </Pressable>
+
       <Row>
         <Button
-          title={sharing ? 'Sending…' : 'Send my location now'}
+          title="Send my location"
           icon="navigate"
-          onPress={share}
-          loading={sharing}
+          onPress={() => router.push('/share-location')}
           style={{ flex: 1, paddingHorizontal: space.sm }}
         />
         <Button
@@ -251,7 +281,10 @@ export default function LocationScreen() {
           <Text style={styles.heading}>My requests</Text>
           {outgoing.map((r) => (
             <Row key={r.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-              <Text style={[styles.body, { flex: 1 }]}>{r.toName}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.body}>{r.toName}</Text>
+                {r.status === 'shared' && <PlaceText point={r.location} prefix="Near " />}
+              </View>
               {r.status === 'shared' && r.location ? (
                 <Pressable onPress={() => Linking.openURL(mapsUrl(r.location!.latitude, r.location!.longitude))} accessibilityRole="link">
                   <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Shared · Open map</Text>

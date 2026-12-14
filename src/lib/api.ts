@@ -413,7 +413,9 @@ export async function shareLocation(
       notify(circleId, to, {
         type: 'post',
         title: `📍 ${author.displayName} shared their location`,
-        body: short(text.trim()) || 'Tap to see where they are.',
+        body:
+          [short(text.trim()), location.placeName ? `Near ${location.placeName}` : ''].filter(Boolean).join(' · ') ||
+          'Tap to see where they are.',
         url: '/feed',
       }),
     ),
@@ -514,13 +516,13 @@ export async function sendSos(
         type: 'sos',
         title: `🚨 SOS from ${from.displayName}`,
         body: location
-          ? `${from.displayName} needs help. Tap to see their location.`
+          ? `${from.displayName} needs help${location.placeName ? ` near ${location.placeName}` : ''}. Tap to see their location.`
           : `${from.displayName} needs help. Please call them now.`,
         url: `/sos?id=${ref.id}`,
         channel: 'sos',
         subjectUid: from.uid,
         sms: location
-          ? `SOS! ${from.displayName} needs help. Call them now. Location: https://maps.google.com/?q=${location.latitude},${location.longitude}`
+          ? `SOS! ${from.displayName} needs help${location.placeName ? ` near ${location.placeName}` : ''}. Call them now. Location: https://maps.google.com/?q=${location.latitude},${location.longitude}`
           : `SOS! ${from.displayName} needs help. Please call them now.`,
       }),
     ),
@@ -779,7 +781,11 @@ export async function answerLocationRequest(
     notify(circleId, [request.fromUid], {
       type: 'location_response',
       title: location ? `📍 ${me.displayName} shared their location` : `${me.displayName} declined your location request`,
-      body: location ? 'Tap to see where they are.' : 'You can call them instead.',
+      body: location
+        ? location.placeName
+          ? `Near ${location.placeName}. Tap to see where they are.`
+          : 'Tap to see where they are.'
+        : 'You can call them instead.',
       url: '/location',
       subjectUid: me.uid,
     }),

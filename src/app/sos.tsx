@@ -6,9 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
 import { Body, Button, Card, ErrorText, Heading, Loading, Row, Screen, styles } from '../components/ui';
 import { CallButton, CallIconButton, MemberAvatar } from '../components/family';
+import { LocationLink } from '../components/LocationLink';
 import { useCircle } from '../context/SessionContext';
 import { resolveSos, sendSos } from '../lib/api';
-import { mapsUrl, relativeTime } from '../lib/dates';
+import { relativeTime } from '../lib/dates';
 import { friendlyError } from '../lib/errors';
 import { db } from '../lib/firebase';
 import { getCurrentLocation } from '../lib/location';
@@ -109,11 +110,10 @@ function ActiveSos({ alert }: { alert: SosAlert }) {
       </Card>
 
       {alert.location && (
-        <Button
-          title={mine ? 'View my shared location' : `Open ${alert.displayName}'s location`}
-          icon="location"
-          variant="secondary"
-          onPress={() => Linking.openURL(mapsUrl(alert.location!.latitude, alert.location!.longitude))}
+        <LocationLink
+          point={alert.location}
+          title={mine ? 'My shared location' : `${alert.displayName}'s location`}
+          who={alert.displayName}
         />
       )}
       <ErrorText>{error}</ErrorText>

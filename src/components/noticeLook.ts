@@ -17,6 +17,7 @@ export const NOTICE_LOOK: Record<NotificationType, { icon: IconName; color: stri
   location_request: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
   location_response: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
   location_stopped: { icon: 'eye-off-outline', color: colors.textMuted, bg: '#EEF1F0' },
+  status: { icon: 'flag-outline', color: colors.primary, bg: colors.primarySoft },
   plan: { icon: 'star-outline', color: '#7E22CE', bg: '#F1E4FD' },
   trip: { icon: 'flag-outline', color: '#7E22CE', bg: '#F1E4FD', plan: 'plus' },
   pulse: { icon: 'pulse-outline', color: '#7E22CE', bg: '#F1E4FD', plan: 'plus' },

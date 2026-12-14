@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, { Circle as MapCircle, Marker } from 'react-native-maps';
-import { Body, Button, ErrorText, Field, Row, Screen, styles } from '../components/ui';
+import { PlaceText } from '../components/LocationLink';
+import { Body, Button, Chip, ErrorText, Field, Row, Screen, styles } from '../components/ui';
 import { useCircle } from '../context/SessionContext';
 import { savePlace } from '../lib/api';
 import { DEFAULT_ARRIVAL_RADIUS } from '../lib/background';
@@ -10,12 +12,13 @@ import { mapsUrl } from '../lib/dates';
 import { friendlyError } from '../lib/errors';
 import { mapsEnabled } from '../lib/maps';
 import { getCurrentLocation } from '../lib/location';
+import { searchAddress, type AddressMatch } from '../lib/placeName';
 import { colors, font, radius, space } from '../lib/theme';
 
 const PRESETS = ['Home', 'School', 'Work'];
 const RADII = [100, 150, 300];
 
-/** Add a saved place for Safe Arrival: tap the map to place the pin. */
+/** Add a saved place for Safe Arrival: search an address, use where you are, or tap the map. */
 export default function AddPlace() {
   const { circle, me } = useCircle();
   const [name, setName] = useState('');
@@ -25,6 +28,11 @@ export default function AddPlace() {
   const [error, setError] = useState('');
 
   const [locating, setLocating] = useState(false);
+  const [address, setAddress] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [matches, setMatches] = useState<AddressMatch[] | null>(null);
+  // Bumped when the pin is set from a search, so the map re-centres on it.
+  const [mapKey, setMapKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,16 +50,40 @@ export default function AddPlace() {
     setError('');
     try {
       const loc = await getCurrentLocation();
-      if (loc) setPoint({ latitude: loc.latitude, longitude: loc.longitude });
-      else setError('Location unavailable. Please allow location access in your phone settings.');
+      if (loc) {
+        setPoint({ latitude: loc.latitude, longitude: loc.longitude });
+        setMapKey((k) => k + 1);
+      } else setError('Location unavailable. Please allow location access in your phone settings.');
     } finally {
       setLocating(false);
     }
   }
 
+  async function search() {
+    if (!address.trim()) return setError('Type an address or landmark to search.');
+    setSearching(true);
+    setError('');
+    setMatches(null);
+    try {
+      const found = await searchAddress(address);
+      if (found === 'no-permission') setError('Please allow location access so the phone can look up addresses.');
+      else setMatches(found);
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function pick(m: AddressMatch) {
+    setPoint({ latitude: m.latitude, longitude: m.longitude });
+    setMatches(null);
+    setMapKey((k) => k + 1);
+  }
+
   async function save() {
     if (!name.trim()) return setError('Please name this place.');
-    if (!point) return setError('Tap the map to set where this place is.');
+    if (!point) return setError('Search an address or use where you are now to set where this place is.');
     setBusy(true);
     try {
       await savePlace(circle.id, me.uid, { name, latitude: point.latitude, longitude: point.longitude, radius: radiusM });
@@ -72,15 +104,56 @@ export default function AddPlace() {
       </Row>
 
       <Text style={styles.label}>Where is it?</Text>
+      <Row style={{ gap: space.sm, alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Search an address or landmark"
+            value={address}
+            onChangeText={setAddress}
+            placeholder="e.g. UP Diliman, Quezon City"
+            returnKeyType="search"
+            onSubmitEditing={search}
+            maxLength={120}
+          />
+        </View>
+        <Button title="Search" icon="search" variant="secondary" onPress={search} loading={searching} style={{ paddingHorizontal: space.md }} />
+      </Row>
+      {matches && matches.length === 0 && <Body muted>No places found. Try adding the city, e.g. "Marikina".</Body>}
+      {matches?.map((m) => (
+        <Pressable
+          key={`${m.latitude},${m.longitude}`}
+          onPress={() => pick(m)}
+          accessibilityRole="button"
+          accessibilityLabel={`Use ${m.label}`}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.sm,
+            padding: space.md,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: pressed ? colors.primarySoft : colors.surface,
+          })}
+        >
+          <Ionicons name="location-outline" size={22} color={colors.primary} />
+          <Text style={[styles.body, { flex: 1 }]}>{m.label}</Text>
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Use</Text>
+        </Pressable>
+      ))}
+
       {!mapsEnabled ? (
         <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryHalo }}>
-          <Body muted>The place is set to where your phone is now. Save it while you are there.</Body>
           {point ? (
-            <Pressable onPress={() => Linking.openURL(mapsUrl(point.latitude, point.longitude))} accessibilityRole="link">
-              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
-                {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)} · Check in Maps
-              </Text>
-            </Pressable>
+            <>
+              <Body muted>The place will be saved here:</Body>
+              <PlaceText point={point} />
+              <Pressable onPress={() => Linking.openURL(mapsUrl(point.latitude, point.longitude))} accessibilityRole="link">
+                <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
+                  {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)} · Check in Maps
+                </Text>
+              </Pressable>
+            </>
           ) : (
             <Body muted>Finding your location…</Body>
           )}
@@ -88,10 +161,11 @@ export default function AddPlace() {
         </View>
       ) : (
         <>
-          <Body muted>Starts at your current location. Tap the map to move the pin.</Body>
+          <Body muted>Starts at your current location. Search above, or tap the map to move the pin.</Body>
           <View style={{ height: 260, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
             {point ? (
               <MapView
+                key={mapKey}
                 style={{ flex: 1 }}
                 initialRegion={{ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
                 onPress={(e) => setPoint(e.nativeEvent.coordinate)}
@@ -106,6 +180,7 @@ export default function AddPlace() {
               </View>
             )}
           </View>
+          {point && <PlaceText point={point} prefix="Pin is near " />}
         </>
       )}
 
@@ -118,26 +193,5 @@ export default function AddPlace() {
       <ErrorText>{error}</ErrorText>
       <Button title="Save place" onPress={save} loading={busy} />
     </Screen>
-  );
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={{
-        paddingHorizontal: space.md,
-        minHeight: 44,
-        justifyContent: 'center',
-        borderRadius: radius.round,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-        borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-      }}
-    >
-      <Text style={{ fontSize: font.small, fontWeight: '700', color: selected ? colors.primaryDark : colors.text }}>{label}</Text>
-    </Pressable>
   );
 }

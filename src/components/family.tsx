@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Row, styles } from './ui';
-import { formatTime, mapsUrl, relativeTime } from '../lib/dates';
+import { LocationLink } from './LocationLink';
+import { formatTime, relativeTime } from '../lib/dates';
+import { activeStatus, statusLabel } from '../lib/memberStatus';
 import { callMember } from '../lib/phone';
 import { checkInStatus, type CheckInStatus } from '../lib/status';
 import { colors, font, radius, space } from '../lib/theme';
@@ -83,6 +85,22 @@ function statusDetail(member: Member, status: CheckInStatus, today: string): str
   return `Due by ${formatTime(member.checkInTime)}`;
 }
 
+/** "At School · 20 min ago" / "Heading to Lola's house", when the member has a recent status. */
+export function StatusLine({ member }: { member: Member }) {
+  const s = activeStatus(member);
+  if (!s) return null;
+  const ago = relativeTime(s.at?.toDate());
+  return (
+    <Row style={{ gap: 4, marginTop: 2 }}>
+      <Ionicons name={s.kind === 'at' ? 'flag' : 'navigate'} size={14} color={colors.primaryDark} />
+      <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.primaryDark, flexShrink: 1 }}>
+        {statusLabel(s)}
+        {ago ? <Text style={{ fontWeight: '400', color: colors.textMuted }}> · {ago}</Text> : null}
+      </Text>
+    </Row>
+  );
+}
+
 /** One row of "Family today" on the Home dashboard. */
 export function MemberStatusRow({ member, isMe, today }: { member: Member; isMe?: boolean; today: string }) {
   const status = checkInStatus(member);
@@ -102,6 +120,7 @@ export function MemberStatusRow({ member, isMe, today }: { member: Member; isMe?
             {isMe ? ' (you)' : ''}
           </Text>
           <Text style={[styles.hint, status === 'missed' && { color: colors.call, fontWeight: '600' }]}>{detail}</Text>
+          <StatusLine member={member} />
         </View>
       </View>
       {status === 'ok' ? (
@@ -255,19 +274,7 @@ export function PostCard({
       {post.type === 'voice' && post.hasMedia && <MomentVoice post={post} />}
 
       {post.type === 'location' && post.location && (
-        <Pressable
-          onPress={() => Linking.openURL(mapsUrl(post.location!.latitude, post.location!.longitude))}
-          accessibilityRole="link"
-          accessibilityLabel={`Open ${post.authorName}'s shared location in Maps`}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.primarySoft, padding: space.md, borderRadius: radius.md }}
-        >
-          <Ionicons name="location" size={26} color={colors.primaryDark} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>Shared location</Text>
-            <Text style={styles.hint}>Tap to open in Maps</Text>
-          </View>
-          <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
-        </Pressable>
+        <LocationLink point={post.location} title="Shared location" who={post.authorName} />
       )}
 
       {canReact && (
