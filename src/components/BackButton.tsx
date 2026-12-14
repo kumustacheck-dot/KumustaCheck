@@ -14,6 +14,16 @@ export function goBack(): boolean {
 }
 
 /**
+ * Back from Create / Join: to the previous screen, or, when they were opened
+ * without one (e.g. after the app restarts mid-onboarding), to the choice
+ * between creating and joining. Returns true (handled) for useBackHandler.
+ */
+export function backToOnboardingStart(): boolean {
+  if (!goBack()) router.replace('/onboarding');
+  return true;
+}
+
+/**
  * A large, labelled "Back" for the header of the sign-in and onboarding
  * screens, easier for older users than the bare arrow. Without `onPress` it
  * goes to the previous screen.

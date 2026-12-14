@@ -60,27 +60,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const profile = profileReady ? profileSnap!.value : null;
   const circleId = profile?.circleId ?? null;
 
-  // circles/{circleId} and its members
+  // circles/{circleId} and its members.
+  // Right after creating or joining, users/{uid}.circleId shows up locally before
+  // the server has added us to the circle, so the first listen can be refused.
+  // A refused listener stops for good, so try again a few times.
+  const [listenTick, setListenTick] = useState(0);
+  const listenRetries = useRef<{ circleId: string | null; count: number }>({ circleId: null, count: 0 });
   useEffect(() => {
     if (!circleId) return;
+    if (listenRetries.current.circleId !== circleId) listenRetries.current = { circleId, count: 0 };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const retryLater = () => {
+      const r = listenRetries.current;
+      if (timer || r.count >= 5) return;
+      r.count += 1;
+      timer = setTimeout(() => setListenTick((t) => t + 1), 1500 * r.count);
+    };
     const unsubCircle = onSnapshot(
       doc(db, 'circles', circleId),
       (snap) =>
         setCircleSnap({ key: circleId, value: snap.exists() ? ({ ...snap.data(), id: snap.id } as Circle) : null }),
-      // permission-denied after leaving the circle
-      () => setCircleSnap({ key: circleId, value: null }),
+      // permission-denied: just joined (retry), or left the circle
+      () => {
+        setCircleSnap({ key: circleId, value: null });
+        retryLater();
+      },
     );
     const unsubMembers = onSnapshot(
       collection(db, 'circles', circleId, 'members'),
       (snap) =>
         setMembersSnap({ key: circleId, value: snap.docs.map((d) => ({ ...(d.data() as Member), uid: d.id })) }),
-      () => setMembersSnap({ key: circleId, value: [] }),
+      () => {
+        setMembersSnap({ key: circleId, value: [] });
+        retryLater();
+      },
     );
     return () => {
+      if (timer) clearTimeout(timer);
       unsubCircle();
       unsubMembers();
     };
-  }, [circleId]);
+  }, [circleId, listenTick]);
 
   const circleReady = circleId != null && circleSnap?.key === circleId;
   const membersReady = circleId != null && membersSnap?.key === circleId;

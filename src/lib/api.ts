@@ -7,6 +7,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   increment,
   limit,
@@ -137,12 +138,15 @@ export async function joinCircle(input: MemberSetup & { code: string }): Promise
   try {
     await batch.commit();
   } catch (e) {
-    if ((e as { code?: string }).code === 'firestore/permission-denied') {
+    if ((e as { code?: string }).code !== 'firestore/permission-denied') throw e;
+    // On a patchy connection the first attempt can reach the server while the
+    // automatic retry is refused (you're already a member by then). Check
+    // before reporting a failure.
+    if (!(await alreadyJoined(uid, circleId))) {
       throw new Error(
         "Couldn't join this family circle. It may be full on its current plan: ask a family member to switch plans in Choose a Plan.",
       );
     }
-    throw e;
   }
   await quietly(
     notify(circleId, await othersIn(circleId, uid), {
@@ -153,6 +157,16 @@ export async function joinCircle(input: MemberSetup & { code: string }): Promise
     }),
   );
   return circleId;
+}
+
+/** True when the server already has this user in the circle (users/{uid}.circleId is set only in the join batch). */
+async function alreadyJoined(uid: string, circleId: string): Promise<boolean> {
+  try {
+    const me = await getDocFromServer(doc(db, 'users', uid));
+    return me.data()?.circleId === circleId;
+  } catch {
+    return false;
+  }
 }
 
 export async function leaveCircle(circle: Circle, me: Member): Promise<void> {

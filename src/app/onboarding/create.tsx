@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { backToOnboardingStart, useBackHandler } from '../../components/BackButton';
 import { Body, Button, ErrorText, Field, Screen } from '../../components/ui';
 import { useProfileForm } from '../../components/ProfileFields';
 import { createCircle } from '../../lib/api';
@@ -7,6 +8,7 @@ import { friendlyError } from '../../lib/errors';
 import { PLANS } from '../../lib/plans';
 
 export default function CreateCircle() {
+  useBackHandler(backToOnboardingStart);
   const profile = useProfileForm();
   const [circleName, setCircleName] = useState('');
   const [busy, setBusy] = useState(false);

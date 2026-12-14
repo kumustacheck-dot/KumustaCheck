@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '../context/SessionContext';
-import { BackButton } from '../components/BackButton';
+import { BackButton, backToOnboardingStart } from '../components/BackButton';
 import { Splash } from '../components/Splash';
 import { setUpNotificationChannels } from '../lib/notifications';
 import { configureGoogleSignIn } from '../lib/googleSignIn';
@@ -74,11 +74,11 @@ function RootNavigator() {
         <Stack.Screen name="onboarding/index" options={{ title: 'Set up your circle' }} />
         <Stack.Screen
           name="onboarding/create"
-          options={{ title: 'Create a Family Circle', headerLeft: () => <BackButton /> }}
+          options={{ title: 'Create a Family Circle', headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
         />
         <Stack.Screen
           name="onboarding/join"
-          options={{ title: 'Join via Invitation Code', headerLeft: () => <BackButton /> }}
+          options={{ title: 'Join via Invitation Code', headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
         />
       </Stack.Protected>
 

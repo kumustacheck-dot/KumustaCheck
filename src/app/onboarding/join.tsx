@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
+import { backToOnboardingStart, useBackHandler } from '../../components/BackButton';
 import { Body, Button, Card, ErrorText, Field, Heading, Screen } from '../../components/ui';
 import { useProfileForm } from '../../components/ProfileFields';
 import { joinCircle } from '../../lib/api';
@@ -8,6 +9,7 @@ import { friendlyError } from '../../lib/errors';
 import { font, space } from '../../lib/theme';
 
 export default function JoinCircle() {
+  useBackHandler(backToOnboardingStart);
   const profile = useProfileForm();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
