@@ -8,6 +8,7 @@ import { BackButton } from '../components/BackButton';
 import { Splash } from '../components/Splash';
 import { setUpNotificationChannels } from '../lib/notifications';
 import { configureGoogleSignIn } from '../lib/googleSignIn';
+import { useOtaUpdates } from '../lib/otaUpdates';
 // Registers the background location tasks (Live location, Safe Arrival) at start-up.
 import '../lib/background';
 import '../lib/sweep';
@@ -19,6 +20,7 @@ configureGoogleSignIn();
 const MIN_SPLASH_MS = 1200;
 
 export default function RootLayout() {
+  useOtaUpdates();
   useEffect(() => {
     setUpNotificationChannels().catch(() => {});
   }, []);
