@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
 import { AppState, Pressable, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBell } from '../../components/HeaderBell';
 import type { IconName } from '../../components/ui';
 import { useCircle } from '../../context/SessionContext';
@@ -63,6 +64,9 @@ function CheckInTabButton({ onPress, accessibilityState, 'aria-selected': ariaSe
 
 export default function TabsLayout() {
   const { circle, me } = useCircle();
+  // Keep the tab bar above the system navigation area (gesture bar or buttons),
+  // so taps on the tabs are not taken as the swipe-home gesture.
+  const { bottom: bottomInset } = useSafeAreaInsets();
   // Keep background location in step with live sharing and location schedules
   // (e.g. stop it if sharing expired while the app was closed, restart it for schedules).
   useEffect(() => {
@@ -105,7 +109,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
-        tabBarStyle: { height: 72, paddingTop: 6, backgroundColor: colors.surface },
+        tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
         headerTitleAlign: 'center',
