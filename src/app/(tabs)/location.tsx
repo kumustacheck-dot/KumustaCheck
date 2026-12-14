@@ -32,6 +32,15 @@ function useNow() {
   return now;
 }
 
+/** Caption under the family map or list. */
+function locationHint(total: number, live: number) {
+  if (total === 0) return 'No one is sharing a location right now.';
+  const open = mapsEnabled ? 'Tap a pin for details' : 'Tap a name to open their location in Maps';
+  if (live === 0) return `${open}.`;
+  const others = total > live ? ' · others show their last shared location' : '';
+  return `${live} sharing live${others}. ${open}.`;
+}
+
 export default function LocationScreen() {
   const { circle, me, members } = useCircle();
   const { can, guard } = useFeatureGate();
@@ -128,9 +137,7 @@ export default function LocationScreen() {
           {/* Without a map, the empty list already says no one has shared. */}
           {(mapsEnabled || pins.length > 0) && (
             <Text style={styles.hint}>
-              {pins.length === 0
-                ? 'No one is sharing a location right now.'
-                : `${pins.filter((p) => p.live).length} sharing live · others show their last shared location`}
+              {locationHint(pins.length, pins.filter((p) => p.live).length)}
             </Text>
           )}
         </View>
