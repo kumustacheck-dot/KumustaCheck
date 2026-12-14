@@ -1,6 +1,8 @@
-import { Alert, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, ListItem, Screen } from '../../components/ui';
+import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
+import { Card, ListItem, Screen, styles } from '../../components/ui';
 import { PlanBadge } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
 import { formatTime } from '../../lib/dates';
@@ -121,6 +123,20 @@ export default function More() {
           }
         />
       </Card>
+      <AppVersion />
     </Screen>
+  );
+}
+
+/** Which version of the app (and which over-the-air update) this phone is running. */
+function AppVersion() {
+  const version = Constants.expoConfig?.version ?? '';
+  const update = Updates.isEmbeddedLaunch
+    ? 'built-in'
+    : `update ${Updates.updateId?.slice(0, 8) ?? ''}${Updates.createdAt ? ` · ${Updates.createdAt.toLocaleDateString()}` : ''}`;
+  return (
+    <Text style={[styles.hint, { textAlign: 'center', marginTop: 8 }]}>
+      KumustaCheck {version} ({__DEV__ ? 'development' : update})
+    </Text>
   );
 }
