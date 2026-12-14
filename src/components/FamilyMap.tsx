@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
-import { avatarColor } from './family';
-import { relativeTime } from '../lib/dates';
-import { colors, radius } from '../lib/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { avatarColor, MemberAvatar } from './family';
+import { Body, Row, styles } from './ui';
+import { mapsUrl, relativeTime } from '../lib/dates';
+import { mapsEnabled } from '../lib/maps';
+import { colors, radius, space } from '../lib/theme';
 import type { GeoPoint, Member } from '../lib/types';
 
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
@@ -26,7 +29,48 @@ export function familyPins(members: Member[], now: number): MapPin[] {
   return pins;
 }
 
+/** Each shared location as a row that opens the phone's maps app. */
+export function FamilyPinList({ pins, myUid, emptyText }: { pins: MapPin[]; myUid: string; emptyText: string }) {
+  if (pins.length === 0) return <Body muted>{emptyText}</Body>;
+  return (
+    <>
+      {pins.map((p) => (
+        <Pressable
+          key={p.member.uid}
+          onPress={() => Linking.openURL(mapsUrl(p.point.latitude, p.point.longitude))}
+          accessibilityRole="link"
+          accessibilityLabel={`${p.member.displayName}, ${p.live ? 'sharing live' : `shared ${relativeTime(p.at)}`}. Open in Maps`}
+        >
+          <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm }}>
+            <MemberAvatar member={p.member} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.body, { fontWeight: '700' }]}>{p.member.uid === myUid ? 'You' : p.member.displayName}</Text>
+              <Text style={[styles.hint, p.live && { color: colors.primary }]}>
+                {p.live ? `Live · ${relativeTime(p.at) || 'now'}` : `Shared ${relativeTime(p.at) || 'just now'}`}
+              </Text>
+            </View>
+            <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
+          </Row>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
 export function FamilyMap({ pins, myUid, height = 260 }: { pins: MapPin[]; myUid: string; height?: number }) {
+  // Without a Maps API key the map cannot load: list the locations instead.
+  if (!mapsEnabled) {
+    return (
+      <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryHalo }}>
+        <Text style={styles.heading}>Family locations</Text>
+        <FamilyPinList pins={pins} myUid={myUid} emptyText="No one has shared a location yet." />
+      </View>
+    );
+  }
+  return <FamilyMapView pins={pins} myUid={myUid} height={height} />;
+}
+
+function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string; height: number }) {
   const ref = useRef<MapView>(null);
   const key = pins.map((p) => `${p.member.uid}:${p.point.latitude.toFixed(4)},${p.point.longitude.toFixed(4)}`).join('|');
 

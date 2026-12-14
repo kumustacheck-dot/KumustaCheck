@@ -6,10 +6,15 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * iOS uses Apple Maps, which needs no key.
  * Set it in a local .env file or as an EAS environment variable.
  */
+const mapsKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
+  // Without a key the Google Maps SDK cannot start, so map screens fall back to a list
+  // (src/lib/maps.ts). The key is baked into the native build: add it, then rebuild.
+  extra: { ...config.extra, mapsEnabled: mapsKey.length > 0 },
   plugins: [
     ...(config.plugins ?? []),
-    ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '' }],
+    ['react-native-maps', { androidGoogleMapsApiKey: mapsKey }],
   ],
 });

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
 import { Body, Button, Card, Row, Screen, styles, type IconName } from '../../components/ui';
 import { MemberAvatar } from '../../components/family';
-import { FamilyMap, familyPins } from '../../components/FamilyMap';
+import { FamilyMap, FamilyPinList, familyPins } from '../../components/FamilyMap';
 import { PlanBadge, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
 import { answerLocationRequest, requestLocation, updateMyMember } from '../../lib/api';
@@ -141,24 +141,7 @@ export default function LocationScreen() {
               </Row>
             </Pressable>
           </Row>
-          {pins.length === 0 && <Body muted>No one has shared a location yet.</Body>}
-          {pins.map((p) => (
-            <Pressable
-              key={p.member.uid}
-              onPress={() => Linking.openURL(mapsUrl(p.point.latitude, p.point.longitude))}
-              accessibilityRole="link"
-              accessibilityLabel={`${p.member.displayName}, shared ${relativeTime(p.at)}. Open in Maps`}
-            >
-              <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm }}>
-                <MemberAvatar member={p.member} size={36} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.body, { fontWeight: '700' }]}>{p.member.uid === me.uid ? 'You' : p.member.displayName}</Text>
-                  <Text style={styles.hint}>Shared {relativeTime(p.at) || 'just now'}</Text>
-                </View>
-                <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
-              </Row>
-            </Pressable>
-          ))}
+          <FamilyPinList pins={pins} myUid={me.uid} emptyText="No one has shared a location yet." />
         </Card>
       )}
 
