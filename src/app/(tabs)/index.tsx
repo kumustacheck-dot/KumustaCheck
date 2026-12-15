@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,10 @@ import { checkInStatus } from '../../lib/status';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { Routine, SosAlert } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+
+const MARK = require('../../../assets/images/kumustacheck-mark.png');
+/** kumustacheck-mark.png is 322×388. */
+const MARK_ASPECT = 322 / 388;
 
 /** Re-renders every minute so "Pending"/"Missed" stay current. */
 function useMinuteTick() {
@@ -70,10 +74,11 @@ export default function Home() {
   return (
     <Screen edges={['top', 'left', 'right']}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Row style={{ gap: 6 }}>
-          <Ionicons name="heart-circle-outline" size={30} color={colors.primary} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessible accessibilityRole="header" accessibilityLabel="KumustaCheck">
+          {/* White heart-with-dots mark, tinted to the brand green on the light header. */}
+          <Image source={MARK} style={{ height: 30, width: 30 * MARK_ASPECT, tintColor: colors.primary }} resizeMode="contain" />
           <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.primary }}>KumustaCheck</Text>
-        </Row>
+        </View>
         <HeaderBell />
       </Row>
 

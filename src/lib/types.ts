@@ -89,7 +89,7 @@ export interface Member {
   lastLocation?: (GeoPoint & { at: Timestamp | null }) | null;
   /** Live location (Family Plus): latest position while live sharing is on. */
   liveLocation?: (GeoPoint & { at: Timestamp | null }) | null;
-  /** Live sharing stays on until this time (null = off). */
+  /** Live sharing stays on until this time (null = off; 9999-01-01 = until they turn it off). */
   liveUntil?: Timestamp | null;
   /** Family Premium: share location automatically during these times. */
   locationSchedules?: LocationSchedule[];

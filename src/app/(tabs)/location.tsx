@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
@@ -10,7 +10,7 @@ import { FamilyMap, FamilyPinList, familyPins } from '../../components/FamilyMap
 import { PlanBadge, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
 import { answerLocationRequest, requestLocation, updateMyMember } from '../../lib/api';
-import { isSharingLocation, startLiveSharing, stopAllLocationSharing, stopLiveSharing } from '../../lib/background';
+import { isOpenEndedLive, isSharingLocation, startLiveSharing, stopAllLocationSharing, stopLiveSharing } from '../../lib/background';
 import { mapsUrl, relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { mapsEnabled } from '../../lib/maps';
@@ -48,6 +48,7 @@ export default function LocationScreen() {
   const now = useNow();
   const [asking, setAsking] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
+  const [choosingLive, setChoosingLive] = useState(false);
   const [stopping, setStopping] = useState(false);
   const others = members.filter((m) => m.uid !== me.uid);
 
@@ -85,7 +86,7 @@ export default function LocationScreen() {
     }
   }
 
-  async function goLive(hours: number) {
+  async function goLive(hours: number | null) {
     setLiveBusy(true);
     try {
       const ok = await startLiveSharing(circle.id, me.uid, hours);
@@ -141,18 +142,21 @@ export default function LocationScreen() {
           .finally(() => setLiveBusy(false));
         return;
       }
-      Alert.alert('Share live location', 'Your family will see where you are until the time you choose. You can stop anytime.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: '1 hour', onPress: () => goLive(1) },
-        { text: '4 hours', onPress: () => goLive(4) },
-        { text: '24 hours', onPress: () => goLive(24) },
-      ]);
+      // A modal rather than Alert.alert: Android alerts show at most 3 buttons.
+      setChoosingLive(true);
     });
   }
 
-  const liveUntilText = myLive
-    ? `Visible until ${new Date(liveUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · tap to stop`
-    : 'Visible until you turn it off';
+  function chooseLive(hours: number | null) {
+    setChoosingLive(false);
+    goLive(hours);
+  }
+
+  const liveUntilText = !myLive
+    ? 'Share for a set time, or until you turn it off'
+    : isOpenEndedLive(liveUntil)
+      ? 'Visible until you turn it off · tap to stop'
+      : `Visible until ${new Date(liveUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · tap to stop`;
 
   const schedules = can('customSharingSchedules') ? me.locationSchedules ?? [] : [];
   const scheduleText =
@@ -349,7 +353,55 @@ export default function LocationScreen() {
         You control what you share and with whom. Your location is only shared when you tap, approve a request, turn on live
         location, start a Safe Arrival trip, or during the schedules you set.
       </Text>
+
+      <LiveDurationPicker visible={choosingLive} onChoose={chooseLive} onCancel={() => setChoosingLive(false)} />
     </Screen>
+  );
+}
+
+const LIVE_CHOICES: { label: string; hours: number | null }[] = [
+  { label: '1 hour', hours: 1 },
+  { label: '4 hours', hours: 4 },
+  { label: '24 hours', hours: 24 },
+  { label: 'Until I turn it off', hours: null },
+];
+
+/** "Share live location" choices: a set number of hours, or until the member turns it off. */
+function LiveDurationPicker({
+  visible,
+  onChoose,
+  onCancel,
+}: {
+  visible: boolean;
+  onChoose: (hours: number | null) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
+      <Pressable
+        onPress={onCancel}
+        accessibilityLabel="Cancel"
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: space.lg }}
+      >
+        {/* Inner Pressable stops taps on the card from closing it. */}
+        <Pressable onPress={() => {}} style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm }}>
+          <Text style={styles.heading}>Share live location</Text>
+          <Body muted>Your family will see where you are for as long as you choose. You can stop anytime.</Body>
+          <View style={{ gap: space.sm, marginTop: space.sm }}>
+            {LIVE_CHOICES.map((c) => (
+              <Button
+                key={c.label}
+                title={c.label}
+                icon={c.hours == null ? 'infinite' : 'time-outline'}
+                variant="secondary"
+                onPress={() => onChoose(c.hours)}
+              />
+            ))}
+            <Button title="Cancel" variant="ghost" onPress={onCancel} />
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 

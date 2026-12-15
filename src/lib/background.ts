@@ -108,10 +108,22 @@ export async function requestBackgroundLocation(): Promise<boolean> {
   return bg.granted;
 }
 
-/** Starts live sharing for `hours` hours (or 24 hours max if null). */
+/**
+ * liveUntil value meaning "until I turn it off": 9999-01-01 UTC. Keeping it a
+ * timestamp means every "liveUntil > now" check treats it as live, with no
+ * extra field. firestore.rules allows exactly this value (see isLiveUntil).
+ */
+export const LIVE_UNTIL_TURNED_OFF_MS = Date.UTC(9999, 0, 1);
+
+/** True when live sharing was started with "Until I turn it off". */
+export function isOpenEndedLive(liveUntilMs: number): boolean {
+  return liveUntilMs >= LIVE_UNTIL_TURNED_OFF_MS;
+}
+
+/** Starts live sharing for `hours` hours, or until the member turns it off if `hours` is null. */
 export async function startLiveSharing(circleId: string, uid: string, hours: number | null): Promise<boolean> {
   if (!(await requestBackgroundLocation())) return false;
-  const until = Timestamp.fromMillis(Date.now() + (hours ?? 24) * 3600 * 1000);
+  const until = Timestamp.fromMillis(hours == null ? LIVE_UNTIL_TURNED_OFF_MS : Date.now() + hours * 3600 * 1000);
   const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
   await updateDoc(doc(db, 'circles', circleId, 'members', uid), {
     liveUntil: until,

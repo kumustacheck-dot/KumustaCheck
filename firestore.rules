@@ -89,10 +89,15 @@ service cloud.firestore {
       return circlePlan(circleId) == 'premium';
     }
 
-    // Live location stays on for at most 24 hours at a time (Family Plus).
+    // Live location (Family Plus): a set time of up to 24 hours, or until the member turns it off.
     function isLiveUntil(value, circleId) {
+      // A time up to 25 hours ahead, or exactly 9999-01-01 for "Until I turn it off"
+      // (LIVE_UNTIL_TURNED_OFF_MS in src/lib/background.ts).
       return value == null
-        || (value is timestamp && value > request.time && value <= request.time + duration.value(25, 'h') && hasPlus(circleId));
+        || (value is timestamp
+            && ((value > request.time && value <= request.time + duration.value(25, 'h'))
+                || value == timestamp.date(9999, 1, 1))
+            && hasPlus(circleId));
     }
 
     // ---- Users -------------------------------------------------------------

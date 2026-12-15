@@ -13,7 +13,12 @@
       "fallbackToCacheTimeout": 0
     },
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/kumustacheck-logo.png",
+    "splash": {
+      "image": "./assets/images/kumustacheck-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2E7D32"
+    },
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -24,15 +29,14 @@
       "package": "com.kumustacheck.app",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/kumustacheck-logo.png",
+        "backgroundColor": "#2E7D32",
+        "monochromeImage": "./assets/images/kumustacheck-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/images/kumustacheck-logo.png"
     },
     "plugins": [
       "@react-native-firebase/app",
@@ -51,6 +55,15 @@
         }
       ],
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/kumustacheck-logo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#2E7D32"
+        }
+      ],
       "@react-native-google-signin/google-signin",
       "@react-native-community/datetimepicker",
       [

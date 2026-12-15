@@ -1,14 +1,35 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Animated, Image, Text, View } from 'react-native';
 import { colors, font, space } from '../lib/theme';
 
-/** The app logo: the heart mark plus the KumustaCheck name. Also used on Sign-In. */
-export function Logo({ size = 88 }: { size?: number }) {
+const LOGO = require('../../assets/images/kumustacheck-logo.png');
+/**
+ * The logo artwork is 1080px square; its round emblem (rings, heart and name)
+ * spans the middle 940px. Scaling the image up by this much and centring it
+ * fills the circular frame with just the emblem, without the square corners.
+ */
+const EMBLEM_ZOOM = 1080 / 940;
+
+/** The app logo (heart mark + KumustaCheck name) in a circle. Used on the Splash and Sign-In screens. */
+export function Logo({ size = 168 }: { size?: number }) {
+  const inner = size * EMBLEM_ZOOM;
   return (
-    <View style={{ alignItems: 'center', gap: space.sm }} accessible accessibilityRole="image" accessibilityLabel="KumustaCheck">
-      <Ionicons name="heart-circle" size={size} color={colors.primary} />
-      <Text style={{ fontSize: font.huge, fontWeight: '800', color: colors.text }}>KumustaCheck</Text>
+    <View
+      style={{
+        width: size,
+        aspectRatio: 1,
+        borderRadius: 9999,
+        overflow: 'hidden',
+        alignSelf: 'center',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primary,
+      }}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel="KumustaCheck"
+    >
+      <Image source={LOGO} style={{ width: inner, height: inner }} resizeMode="cover" />
     </View>
   );
 }
@@ -26,7 +47,7 @@ export function Splash({ label }: { label?: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
       <Animated.View style={{ opacity, alignItems: 'center', gap: space.md }}>
-        <Logo size={120} />
+        <Logo size={200} />
         <Text style={{ fontSize: font.body, color: colors.textMuted, textAlign: 'center' }}>
           A daily "I'm Okay" for the whole family.
         </Text>
