@@ -4,7 +4,7 @@ A family safety check-in app for Filipino households. Each member taps a big **"
 
 Built with **Expo (React Native, TypeScript, Expo Router)** and **React Native Firebase** (Auth and Firestore). Android is the tested platform.
 
-> **This branch (`spark-plan`) runs on Firebase's free Spark plan:** no Cloud Functions and no Cloud Storage. The app itself sends notifications and checks for missed check-ins (see [How alerts work without a server](#how-alerts-work-without-a-server)). The version with Cloud Functions and Storage (Blaze plan) is on the `feature/app-phases-1-4` branch.
+> **This app (`main` branch) runs on Firebase's free Spark plan:** no Cloud Functions and no Cloud Storage. The app itself sends notifications and checks for missed check-ins (see [How alerts work without a server](#how-alerts-work-without-a-server)). The version with Cloud Functions and Storage (Blaze plan) is on the `feature/app-phases-1-4` branch.
 
 - Package / bundle ID: `com.kumustacheck.app`
 - Firebase project: `kumustacheck-92693` (Firestore in `asia-southeast1`, Singapore)
