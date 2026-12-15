@@ -1,13 +1,14 @@
 # KumustaCheck
 
-A family safety check-in app for Filipino households. Each member taps a big **"I'm Okay"** button once a day; if a check-in is missed, the rest of the family circle is alerted so someone can call or visit.
+A family safety check-in app for Filipino households. Each member taps a big **"I'm Okay"** button once a day. If a check-in is missed, the rest of the family circle is alerted so someone can call or visit.
 
-Built with **Expo (React Native, TypeScript)** and **React Native Firebase** (Auth, Firestore).
+Built with **Expo (React Native, TypeScript, Expo Router)** and **React Native Firebase** (Auth and Firestore). Android is the tested platform.
 
 > **This branch (`spark-plan`) runs on Firebase's free Spark plan:** no Cloud Functions and no Cloud Storage. The app itself sends notifications and checks for missed check-ins (see [How alerts work without a server](#how-alerts-work-without-a-server)). The version with Cloud Functions and Storage (Blaze plan) is on the `feature/app-phases-1-4` branch.
 
 - Package / bundle ID: `com.kumustacheck.app`
-- Firebase project: `kumustacheck-92693`
+- Firebase project: `kumustacheck-92693` (Firestore in `asia-southeast1`, Singapore)
+- EAS project: `@kumustacheck/kumustacheck`
 
 ## Getting started
 
@@ -15,54 +16,70 @@ Built with **Expo (React Native, TypeScript)** and **React Native Firebase** (Au
 git clone https://github.com/kumustacheck-dot/KumustaCheck.git
 cd KumustaCheck
 npm install
+cp .env.example .env.local   # optional: Google Maps key, see below
 ```
 
 ## Features
 
 Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (More → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
 
-| Feature | Plan | Status |
-|---|---|---|
-| Sign-in: email & password, Google, phone (SMS); mobile number on every profile | All | ✅ |
-| Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All | ✅ |
-| Daily "I'm Okay" check-in + reminder, check-in history | Free | ✅ |
-| Missed-check-in notifications with **Call** and **"I checked on them"** | Free | ✅ |
-| One-Tap SOS (location, 5-second cancel, call each contact, Call 911) | Free | ✅ |
-| Routine Checklist, family updates (text), manual location sharing | Free | ✅ |
-| Notifications (bell icon) | Free | ✅ |
-| Choose a Plan (Screen 10), pilot plan switcher + 30-day trial | — | ✅ |
-| Kumusta Moments: photos (resized) and voice messages up to 90 s (30/month; unlimited on Premium) | Basic | ✅ Phase 2 |
-| Comments and reactions (hearts) | Basic | ✅ Phase 2 |
-| Family calendar + milestone reminders (7:00 AM, scheduled on each phone) | Basic | ✅ Phase 2 |
-| On-demand location (ask; the member approves each request) | Basic | ✅ Phase 2 |
-| Family Pulse: weekly check-in grid, highlights, Sunday 6 PM summary | Plus | ✅ Phase 3 |
-| Live location on a family map (1, 4 or 24 hours, then it turns off) | Plus | ✅ Phase 3 |
-| Safe Arrival: saved places, "on the way" and "arrived" alerts | Plus | ✅ Phase 3 |
-| Voice-assisted check-in ("I'm okay" / "Ayos lang ako") | Plus | ✅ Phase 3 |
-| Smart Family Alerts: re-alert after 2 h with no follow-up, SOS still open after 10 min, late 3 days in a row | Plus | ✅ Phase 3 |
-| SMS notifications: text backup for missed check-ins, SOS, smart alerts, safe arrivals (**simulated**, see below) | Premium | ✅ Phase 4 |
-| Custom location-sharing schedules (e.g. weekdays 6:30–8:00 AM) | Premium | ✅ Phase 4 |
-| Advanced location notifications: "alert my family if I'm not there in 30 min / 1 h / 2 h" | Premium | ✅ Phase 4 |
-| Unlimited Kumusta Moments | Premium | ✅ |
-| Advanced activity reports: monthly per-member check-in rates, weekly trend, safety and activity totals, share as text | Premium | ✅ Phase 4 |
-| Priority support: in-app help requests marked priority; team replies from the Firebase console | Premium | ✅ Phase 4 |
+| Feature | Plan |
+|---|---|
+| Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
+| Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
+| Home dashboard: today's check-ins, alerts and activity, who is on the way, family updates, what's coming up, feature shortcuts | All |
+| Daily "I'm Okay" check-in with a reminder at each member's own time, check-in history | Free |
+| Missed-check-in notifications with **Call** and **"I checked on them"** | Free |
+| One-Tap SOS: location attached, 5-second cancel, call each contact, **Call 911**, "SOS resolved" notice | Free |
+| Routine Checklist, with an optional time and a reminder on the assigned member's phone (or everyone's for "Anyone") | Free |
+| Family updates (text), manual location sharing | Free |
+| Location in words: place names instead of coordinates, an optional note, and an "I'm at / Heading to" status that lasts 12 hours | Free |
+| **Stop sharing my location**: one button turns off every kind of sharing and tells the family | Free |
+| Notifications (bell icon) | Free |
+| Choose a Plan, pilot plan switcher and 30-day trial | — |
+| Kumusta Moments: photos (resized) and voice messages up to 90 s (30 a month; unlimited on Premium) | Basic |
+| Comments and reactions (hearts) | Basic |
+| Family calendar: events default to 7:00 PM and get a reminder 1 hour before; milestones remind at 7:00 AM the day before and on the day | Basic |
+| On-demand location: ask, and the member approves each request | Basic |
+| Family Pulse: weekly check-in grid, highlights, Sunday 6 PM summary | Plus |
+| Live location on a family map: 1, 4 or 24 hours, or until turned off | Plus |
+| Safe Arrival: saved places (address search or current location), "on the way" and "arrived" alerts | Plus |
+| Voice-assisted check-in ("I'm okay" / "Ayos lang ako") | Plus |
+| Smart Family Alerts: re-alert after 2 h with no follow-up, SOS still open after 10 min, late 3 days in a row | Plus |
+| SMS notifications: text backup for missed check-ins, SOS, smart alerts, safe arrivals (**simulated**, see below) | Premium |
+| Custom location-sharing schedules (e.g. weekdays 6:30–8:00 AM) | Premium |
+| Advanced location notifications: "alert my family if I'm not there in 30 min / 1 h / 2 h" | Premium |
+| Unlimited Kumusta Moments | Premium |
+| Activity reports: monthly per-member check-in rates, weekly trend, safety and activity totals, share as text | Premium |
+| Priority support: in-app help requests marked priority; the team replies from the Firebase console | Premium |
 
 > Photos and voice messages are stored in Firestore (`circles/{id}/media`, under 1 MB each) because Cloud Storage needs the Blaze plan.
 
 ## Project layout
 
 ```
-src/app/            Screens (Expo Router: every file is a route)
-  (auth)/           Sign in, sign up, phone, password reset
-  onboarding/       Name + check-in time, create or join a circle
-  (tabs)/           Home, Updates, Check-in (center heart), Location, More
-  notifications, sos, routines, compose, post/[id], calendar, event, history, settings/
-src/components/     Shared UI
-src/context/        SessionContext: signed-in user, circle and members (live)
-src/lib/            Firebase, data access (api.ts), notify.ts (inbox + push + simulated SMS),
-                    sweep.ts (missed check-ins and other alerts), plans, dates
-firestore.rules     Firestore security rules: membership, plan locks and member limits
+src/app/              Screens (Expo Router: every file is a route)
+  (auth)/             Sign in, sign up, phone, password reset
+  onboarding/         Create a Family Circle or Join via Invitation Code (name, phone, check-in time)
+  (tabs)/             Home, Updates, Check-in (center heart), Location, More
+  settings/           Profile, members, check-in time, plan, privacy, SMS
+  sos, notifications, routines, calendar, event, compose, post/[id], history,
+  pulse, reports, safe-arrival, place, share-location, status,
+  location-schedules, voice-check-in, support
+src/components/       Shared UI (dashboard, family map, splash, Back button, form fields)
+src/context/          SessionContext: signed-in user, circle and members (live)
+src/lib/              Firebase and data access (api.ts)
+                      notify.ts: inbox + Expo push + simulated SMS
+                      sweep.ts: missed check-ins and other scheduled alerts
+                      background.ts: live location, Safe Arrival, stop sharing
+                      *Reminders.ts: calendar and routine reminders on the phone
+                      maps.ts, placeName.ts, memberStatus.ts, otaUpdates.ts, plans.ts, ...
+plugins/              Config plugin for the Android build (Kotlin metadata fix)
+assets/images/        KumustaCheck logo, icon and monochrome icon
+firestore.rules       Security rules: membership, plan locks and member limits
 ```
+
+`android/` and `ios/` are generated by `npx expo prebuild` and are not committed. Change native settings in `app.json`, `app.config.ts` or `plugins/` instead.
 
 ## One-time setup
 
@@ -70,21 +87,22 @@ firestore.rules     Firestore security rules: membership, plan locks and member 
 
 The free **Spark** plan is enough: no card needed.
 
-1. **Create the Firestore database**: Build → Firestore Database → Create database, **Standard** edition, location **asia-southeast1 (Singapore)** (permanent), production mode. (`firebase.json` also pins this location.)
+1. **Firestore database**: Standard edition, location **asia-southeast1 (Singapore)**, production mode. (`firebase.json` also pins this location.)
 2. **Authentication → Sign-in method**: enable **Email/Password**, **Google** and **Phone**. Under Phone, add **test phone numbers** (e.g. `+63 900 000 0001` / `123456`) for pilot testers: the free plan allows only a few real SMS codes per day.
-3. **Add SHA fingerprints** for Android (Project settings → your Android app). Google and Phone sign-in need them. Get them from `npx eas-cli@latest credentials` (EAS builds) or `cd android && ./gradlew signingReport` (local builds).
-4. **Google Maps (Android)**: in Google Cloud console (same project) enable **Maps SDK for Android**, create an API key restricted to Android apps (`com.kumustacheck.app` + your SHA-1), and put it in `.env.local` as `GOOGLE_MAPS_ANDROID_API_KEY=...` (see `.env.example`; never commit it). For EAS builds, add it as an EAS environment variable. iOS uses Apple Maps and needs no key.
-5. **Download a fresh `google-services.json` and `GoogleService-Info.plist`** after steps 2–3, and replace the ones in the project root. Google sign-in reads its web client ID from `google-services.json`.
+3. **SHA fingerprints** for Android (Project settings → your Android app). Google and Phone sign-in need them. For EAS builds, get them from `npx eas-cli@latest credentials`.
+4. **Download a fresh `google-services.json` and `GoogleService-Info.plist`** after steps 2–3 and replace the ones in the project root. Google sign-in reads its web client ID from `google-services.json`.
 
-### 2. Expo / EAS (push notifications and builds)
+### 2. Google Maps key (optional)
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest init          # adds extra.eas.projectId to app.json (enables push)
-npx eas-cli@latest credentials   # Android: upload an FCM V1 service-account key; iOS: let EAS manage the push key
-```
+Without a key the app still works: the Location tab shows a **list** of family members and places instead of a map, and Add Place uses address search or the current location (`extra.mapsEnabled`, `src/lib/maps.ts`).
 
-### 3. Deploy the security rules and indexes
+To turn the map on, enable **Maps SDK for Android** in Google Cloud console (same project), create an API key restricted to Android apps (`com.kumustacheck.app` + your SHA-1), and set `GOOGLE_MAPS_ANDROID_API_KEY` in `.env.local` (see `.env.example`; never commit it) or as an EAS environment variable. The key is built into the native app, so **adding it needs a new build**, not an OTA update. iOS uses Apple Maps and needs no key.
+
+### 3. Push notifications
+
+The FCM V1 service-account key is uploaded to EAS (`npx eas-cli@latest credentials` → Android). Push goes phone-to-phone through Expo's push service.
+
+### 4. Deploy the security rules and indexes
 
 ```bash
 firebase deploy --only firestore
@@ -94,16 +112,38 @@ firebase deploy --only firestore
 
 The app uses native Firebase modules, so it needs a **development build**. It won't run in Expo Go.
 
-```bash
-# Android: cloud build (no Android Studio needed), then install the APK on your phone
-npx eas-cli@latest build --profile development --platform android
-# or a local build if Android Studio is installed:
-npx expo run:android
+EAS build profiles (`eas.json`):
 
-npx expo start          # start the dev server, then open the dev build on your phone
+| Profile | What it builds | Update channel |
+|---|---|---|
+| `development` | Dev-client APK that loads code from your computer | `development` |
+| `preview` | Installable APK for testers | `preview` |
+| `production` | Store build (version auto-increments) | `production` |
+
+```bash
+# Build once (cloud build, no Android Studio needed), then install the APK on the phone
+npx eas-cli@latest build --profile development --platform android
+
+# Day to day: start the dev server and open the dev build on the phone
+npx expo start --dev-client --lan
+# Phone connected by USB? Forward the port, then open http://localhost:8081 in the dev build
+adb reverse tcp:8081 tcp:8081
 ```
 
-iOS builds need a Mac or EAS (`--platform ios`, requires an Apple Developer account).
+For testers, build `--profile preview` and share the APK link from EAS.
+
+iOS builds need an Apple Developer account and are not part of the pilot.
+
+## Over-the-air updates
+
+The app uses **EAS Update**. It checks for an update when it opens and when it comes back to the foreground, and asks before restarting (`src/lib/otaUpdates.ts`). More shows the app version and the current update id.
+
+```bash
+npx eas-cli@latest update --branch preview -m "What changed"
+```
+
+- `runtimeVersion` follows the app version (`policy: appVersion`). JavaScript-only changes can go out as an update.
+- **Native changes** (a new native package, a permission, a plugin, the Maps key) need a version bump in `app.json` and a new build. Never send an update that relies on native code the installed build doesn't have.
 
 ## Checks
 
@@ -120,21 +160,30 @@ No SMS provider is connected and **no real texts are sent**. `src/lib/notify.ts`
 
 Help requests are stored in `supportRequests` (Premium ones have `priority: true`). To answer one, open it in the Firebase console, set a `reply` field and change `status` to `answered`. The member sees the reply under More → Help & support.
 
-## Background location (Family Plus)
+## Location and privacy
 
-Live location and Safe Arrival use background location, but **only** while a member has turned live sharing on (it stops automatically after 1, 4 or 24 hours), has a trip in progress, or has set location schedules (Premium: updates keep running at low power but are uploaded only inside the scheduled times). Android shows a notification the whole time. Google Play requires a background-location declaration and a short video in the Play Console before release, and Apple reviews the "Always" location reason. Both are already explained in the permission texts in `app.json`.
+- Location is **off until the member shares it**. Every share is a choice: a one-time share, approving a family member's request, live sharing, a Safe Arrival trip, or a Premium schedule.
+- Places are shown **in words** (reverse geocoding on the phone) with a link to the map.
+- **Stop sharing my location** (Location tab) clears the shared point, live sharing and schedules at once, and tells the family.
+- Background location runs **only** while live sharing is on (1, 4 or 24 hours, or until turned off), a trip is in progress, or a schedule is set (updates are uploaded only inside the scheduled times). Android shows a notification the whole time.
+- Google Play needs a background-location declaration and a short video before release, and Apple reviews the "Always" location reason. The permission texts in `app.json` already explain both.
 
 ## How alerts work without a server
 
-Each member picks a daily check-in time (in their own time zone) and gets a local reminder then. Alerts that a server would normally send on a schedule are handled by the family's own phones (`src/lib/sweep.ts`):
+Each member picks a daily check-in time (in their own time zone) and gets a local reminder then. Calendar and routine reminders are also scheduled on each phone. Alerts that a server would normally send on a schedule are handled by the family's own phones (`src/lib/sweep.ts`):
 
-- **When it runs:** whenever someone opens the app, every 5 minutes while it's open, and in the background (`expo-background-task`, about every 15 minutes, when Android/iOS allows it; battery saver or force-closing the app can delay or stop it).
+- **When it runs:** whenever someone opens the app, every 5 minutes while it's open, and in the background (`expo-background-task`, about every 15 minutes, when Android allows it; battery saver or force-closing the app can delay or stop it).
 - **What it checks:** members who haven't checked in **60 minutes** after their time (`MISSED_GRACE_MINUTES` in `src/lib/status.ts`); with Family Plus, no follow-up 2 hours later, an SOS still open after 10 minutes, and the weekly Pulse (Sunday 6 PM); with Premium, trips not finished by their expected time; and the end of the 30-day pilot trial.
 - **Sent once:** the phone that finds an alert first "claims" it in a Firestore transaction, so the family doesn't get duplicates.
-- **Push notifications** go phone-to-phone through Expo's push service, using the push tokens saved on each member's record.
 
 **Limitation:** if every family phone is off or the app is blocked from running in the background, a missed check-in is only noticed the next time someone opens the app. For a pilot this is fine; for a real launch, the Blaze version (`feature/app-phases-1-4`) runs these checks on a server.
 
 **Free-plan quotas:** 50,000 database reads and 20,000 writes per day, and 1 GiB stored. A pilot with a handful of families stays well inside them.
+
+## Known limitations
+
+- A stale last-known location can make a Safe Arrival trip "arrive" right after it starts.
+- Background checks depend on the phone allowing background tasks; some Android brands (e.g. HiOS) stop them aggressively.
+- No iOS build has been made or tested.
 
 > KumustaCheck is a family notification tool, not an emergency or medical monitoring service.
