@@ -13,7 +13,7 @@
       "fallbackToCacheTimeout": 0
     },
     "orientation": "portrait",
-    "icon": "./assets/images/kumustacheck-logo.png",
+    "icon": "./assets/images/kumustacheck-icon.png",
     "splash": {
       "image": "./assets/images/kumustacheck-logo.png",
       "resizeMode": "contain",
@@ -29,14 +29,14 @@
       "package": "com.kumustacheck.app",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/kumustacheck-logo.png",
+        "foregroundImage": "./assets/images/kumustacheck-icon.png",
         "backgroundColor": "#2E7D32",
         "monochromeImage": "./assets/images/kumustacheck-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/images/kumustacheck-logo.png"
+      "favicon": "./assets/images/kumustacheck-icon.png"
     },
     "plugins": [
       "@react-native-firebase/app",
