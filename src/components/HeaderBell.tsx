@@ -16,6 +16,31 @@ export function useUnreadCount(): number {
   return unread.data.length;
 }
 
+/** Top-right ☰ button that opens the More menu (profile, family circle, plan, settings). */
+export function HeaderMenu() {
+  return (
+    <Pressable
+      onPress={() => router.push('/more')}
+      accessibilityRole="button"
+      accessibilityLabel="More: profile, family and settings"
+      hitSlop={12}
+      style={{ padding: 6 }}
+    >
+      <Ionicons name="menu" size={30} color={colors.text} />
+    </Pressable>
+  );
+}
+
+/** The bell and, to its right, the ☰ menu: top right of the main screens. */
+export function HeaderActions() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <HeaderBell />
+      <HeaderMenu />
+    </View>
+  );
+}
+
 /** Top-right bell that opens Notifications, with a dot for unread ones. */
 export function HeaderBell() {
   const unread = useUnreadCount();

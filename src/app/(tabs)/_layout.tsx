@@ -3,7 +3,7 @@ import { Tabs, router } from 'expo-router';
 import { AppState, Pressable, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeaderBell } from '../../components/HeaderBell';
+import { HeaderActions, HeaderMenu } from '../../components/HeaderBell';
 import type { IconName } from '../../components/ui';
 import { useCircle } from '../../context/SessionContext';
 import { collection } from '@react-native-firebase/firestore';
@@ -121,15 +121,13 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        // Six tabs: 12 sp keeps "Location" whole on narrow phones.
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
-        tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
         tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
         headerTitleAlign: 'center',
         headerTitleStyle: { fontSize: font.large, fontWeight: '700', color: colors.text },
-        headerRight: () => <HeaderBell />,
+        headerRight: () => <HeaderActions />,
         headerRightContainerStyle: { paddingRight: 12 },
         sceneStyle: { backgroundColor: colors.background },
       }}
@@ -146,9 +144,12 @@ export default function TabsLayout() {
           tabBarLabel: () => null,
           tabBarButton: (props) => <CheckInTabButton {...props} />,
           headerRight: () => (
-            <Pressable onPress={() => router.push('/history')} accessibilityRole="button" accessibilityLabel="Check-in history" hitSlop={12} style={{ padding: 6 }}>
-              <Ionicons name="time-outline" size={26} color={colors.text} />
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable onPress={() => router.push('/history')} accessibilityRole="button" accessibilityLabel="Check-in history" hitSlop={12} style={{ padding: 6 }}>
+                <Ionicons name="time-outline" size={26} color={colors.text} />
+              </Pressable>
+              <HeaderMenu />
+            </View>
           ),
         }}
       />
@@ -157,7 +158,6 @@ export default function TabsLayout() {
         options={{ title: 'Feelings', headerTitle: 'Emotion Tracker', tabBarIcon: icon('happy-outline', 'happy') }}
       />
       <Tabs.Screen name="location" options={{ title: 'Location', tabBarIcon: icon('location-outline', 'location') }} />
-      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('ellipsis-horizontal', 'ellipsis-horizontal') }} />
     </Tabs>
   );
 }

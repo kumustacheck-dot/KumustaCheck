@@ -2,13 +2,13 @@ import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
-import { Card, ListItem, Screen, styles } from '../../components/ui';
-import { PlanBadge } from '../../components/plan';
-import { useCircle } from '../../context/SessionContext';
-import { formatTime } from '../../lib/dates';
-import { formatPhone } from '../../lib/phone';
-import { PLANS } from '../../lib/plans';
-import { colors } from '../../lib/theme';
+import { Card, ListItem, Screen, styles } from '../components/ui';
+import { PlanBadge } from '../components/plan';
+import { useCircle } from '../context/SessionContext';
+import { formatTime } from '../lib/dates';
+import { formatPhone } from '../lib/phone';
+import { PLANS } from '../lib/plans';
+import { colors } from '../lib/theme';
 
 function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;

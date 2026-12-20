@@ -7,7 +7,7 @@ import { collection, limit, orderBy, query } from '@react-native-firebase/firest
 import { Body, Card, ErrorText, Row, Screen, styles } from '../../components/ui';
 import { MemberStatusRow } from '../../components/family';
 import { AlertsCard, ComingUpCard, FeatureGrid, LatestUpdatesCard, OnTheWayCard } from '../../components/dashboard';
-import { HeaderBell } from '../../components/HeaderBell';
+import { HeaderActions } from '../../components/HeaderBell';
 import { useCircle } from '../../context/SessionContext';
 import { checkIn, setRoutineDone } from '../../lib/api';
 import { db } from '../../lib/firebase';
@@ -79,7 +79,7 @@ export default function Home() {
           <Image source={MARK} style={{ height: 30, width: 30 * MARK_ASPECT, tintColor: colors.primary }} resizeMode="contain" />
           <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.primary }}>KumustaCheck</Text>
         </View>
-        <HeaderBell />
+        <HeaderActions />
       </Row>
 
       <View>

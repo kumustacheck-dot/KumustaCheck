@@ -104,6 +104,7 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+        <Stack.Screen name="more" options={{ title: 'More' }} />
         <Stack.Screen name="post/[id]" options={{ title: 'Update' }} />
         <Stack.Screen name="calendar" options={{ title: 'Family Calendar' }} />
         <Stack.Screen name="event" options={{ title: 'Calendar event', presentation: 'modal' }} />
