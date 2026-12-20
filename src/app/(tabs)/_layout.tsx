@@ -125,7 +125,8 @@ export default function TabsLayout() {
         tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
-        headerTitleAlign: 'center',
+        // Left, so long titles ("Emotion Tracker") don't run into the bell and menu.
+        headerTitleAlign: 'left',
         headerTitleStyle: { fontSize: font.large, fontWeight: '700', color: colors.text },
         headerRight: () => <HeaderActions />,
         headerRightContainerStyle: { paddingRight: 12 },
@@ -135,7 +136,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home-outline', 'home') }} />
       <Tabs.Screen
         name="feed"
-        options={{ title: 'Updates', headerTitle: 'Family Updates', headerTitleAlign: 'left', tabBarIcon: icon('newspaper-outline', 'newspaper') }}
+        options={{ title: 'Updates', headerTitle: 'Family Updates', tabBarIcon: icon('newspaper-outline', 'newspaper') }}
       />
       <Tabs.Screen
         name="check-in"
