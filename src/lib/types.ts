@@ -21,6 +21,24 @@ export interface MemberStatus {
   at: Timestamp | null;
 }
 
+/** A family member named with "@" in an update or comment. */
+export interface Mention {
+  uid: string;
+  /** The name as it was written after the "@". */
+  name: string;
+}
+
+/** How a member feels today (Emotion Tracker). */
+export type FeelingId = 'happy' | 'okay' | 'sad' | 'angry' | 'sick' | 'tired' | 'worried' | 'grateful';
+
+/** The member's feeling for one day, on their own record. */
+export interface MemberFeeling {
+  id: FeelingId;
+  /** Local date (YYYY-MM-DD) it is for. */
+  date: string;
+  at: Timestamp | null;
+}
+
 /** users/{uid} */
 export interface UserProfile {
   displayName: string;
@@ -64,6 +82,8 @@ export interface LocationSchedule {
 export interface Member {
   uid: string;
   displayName: string;
+  /** What the family calls them ("Lola", "Kuya Ben"): shown in the app and used for @mentions. */
+  nickname?: string | null;
   role: 'owner' | 'member';
   /** E.164 mobile number, used by the Call buttons. */
   phoneNumber?: string | null;
@@ -97,6 +117,8 @@ export interface Member {
   status?: MemberStatus | null;
   /** Family Premium: receive SMS alerts (default on when a mobile number is set). */
   smsAlerts?: boolean;
+  /** Emotion Tracker: today's feeling (ignored when its date is not today). */
+  feeling?: MemberFeeling | null;
   joinedAt?: Timestamp;
 }
 
@@ -133,6 +155,8 @@ export interface Post {
   reactions?: Record<string, boolean>;
   /** Kept up to date by the app when comments are added or deleted. */
   commentCount?: number;
+  /** Family members named with "@" in the text. */
+  mentions?: Mention[];
   createdAt: Timestamp | null;
 }
 
@@ -149,7 +173,18 @@ export interface Comment {
   authorId: string;
   authorName: string;
   text: string;
+  mentions?: Mention[];
   createdAt: Timestamp | null;
+}
+
+/** circles/{circleId}/feelings/{date}_{uid}: one member's feeling for one day (Emotion Tracker). */
+export interface FeelingLog {
+  id: string;
+  uid: string;
+  displayName: string;
+  date: string;
+  feeling: FeelingId;
+  at: Timestamp | null;
 }
 
 /** circles/{circleId}/routines/{id} */
@@ -294,6 +329,8 @@ export type NotificationType =
   | 'routine'
   | 'post'
   | 'comment'
+  | 'mention'
+  | 'feeling'
   | 'calendar'
   | 'location_request'
   | 'location_response'

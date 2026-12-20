@@ -4,6 +4,7 @@ import { Body, Button, Card, ErrorText, Heading, Row, Screen, styles } from '../
 import { useCircle } from '../../context/SessionContext';
 import { leaveCircle } from '../../lib/api';
 import { formatTime } from '../../lib/dates';
+import { nameOf } from '../../lib/names';
 import { formatPhone } from '../../lib/phone';
 import { CallIconButton, MemberAvatar } from '../../components/family';
 import { friendlyError } from '../../lib/errors';
@@ -89,9 +90,10 @@ export default function Members() {
             <MemberAvatar member={m} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>
-                {m.displayName}
+                {nameOf(m)}
                 {m.uid === me.uid ? ' (you)' : ''}
               </Text>
+              {m.nickname ? <Text style={styles.hint}>{m.displayName}</Text> : null}
               <Text style={styles.hint}>
                 {m.uid === circle.ownerId ? 'Circle owner · ' : ''}Checks in at {formatTime(m.checkInTime)}
                 {m.phoneNumber ? `\n${formatPhone(m.phoneNumber)}` : '\nNo mobile number yet'}

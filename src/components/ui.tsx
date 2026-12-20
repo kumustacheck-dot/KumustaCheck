@@ -185,6 +185,18 @@ export function Avatar({ name, size = 44, color = colors.primary }: { name: stri
   );
 }
 
+// Soft avatar colours, one per member (stable by uid), as on the mockup.
+const AVATAR_COLORS = ['#3F7FBF', '#B0417A', '#2E7D32', '#8E5CC2', '#C25A12', '#00838F'];
+export function avatarColor(uid: string): string {
+  let h = 0;
+  for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+export function MemberAvatar({ member, size = 40 }: { member: { uid: string; displayName: string }; size?: number }) {
+  return <Avatar name={member.displayName} size={size} color={avatarColor(member.uid)} />;
+}
+
 export function Row({ style, ...props }: ViewProps) {
   return <View {...props} style={[{ flexDirection: 'row', alignItems: 'center', gap: space.md }, style]} />;
 }

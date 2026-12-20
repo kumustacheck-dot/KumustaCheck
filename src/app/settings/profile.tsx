@@ -4,21 +4,30 @@ import { Body, Button, Card, ErrorText, Field, Screen } from '../../components/u
 import { useCircle } from '../../context/SessionContext';
 import { updateMyMember } from '../../lib/api';
 import { friendlyError } from '../../lib/errors';
+import { MAX_NICKNAME_LENGTH, nameOf } from '../../lib/names';
 import { formatPhone, isValidPhone, toE164 } from '../../lib/phone';
 
 export default function Profile() {
-  const { circle, me, user } = useCircle();
+  const { circle, me, members, user } = useCircle();
   const [name, setName] = useState(me.displayName);
+  const [nickname, setNickname] = useState(me.nickname ?? '');
   const [phone, setPhone] = useState(formatPhone(me.phoneNumber));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function save() {
+    const nick = nickname.replace(/@/g, '').replace(/\s+/g, ' ').trim();
     if (!name.trim()) return setError('Please enter your name.');
     if (!isValidPhone(phone)) return setError('Please enter a valid mobile number, e.g. 0917 123 4567.');
+    const taken = members.find((m) => m.uid !== me.uid && nameOf(m).toLowerCase() === nick.toLowerCase());
+    if (nick && taken) return setError(`${taken.displayName} already uses "${nick}". Please choose another nickname.`);
     setBusy(true);
     try {
-      await updateMyMember(circle.id, me.uid, { displayName: name.trim(), phoneNumber: toE164(phone) });
+      await updateMyMember(circle.id, me.uid, {
+        displayName: name.trim(),
+        nickname: nick || null,
+        phoneNumber: toE164(phone),
+      });
       router.back();
     } catch (e) {
       setError(friendlyError(e));
@@ -29,6 +38,15 @@ export default function Profile() {
   return (
     <Screen>
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />
+      <Field
+        label="Nickname (optional)"
+        value={nickname}
+        onChangeText={setNickname}
+        maxLength={MAX_NICKNAME_LENGTH}
+        autoCapitalize="words"
+        placeholder="e.g. Lola, Kuya Ben, Mama"
+        hint="What your family calls you. The app shows it to your family, and they can mention you with it, like @Lola."
+      />
       <Field
         label="Mobile number"
         value={phone}

@@ -27,7 +27,9 @@ import { formatTime, localDate, localMinutes, parseTime } from './dates';
 import { notify, othersIn } from './notify';
 import { PLANS, TRIAL_DAYS, hasFeature, type PlanId } from './plans';
 import { MISSED_GRACE_MINUTES } from './status';
-import type { CalendarEvent, Circle, GeoPoint, Member, Post } from './types';
+import { nameOf } from './names';
+import type { Notice } from './notify';
+import type { CalendarEvent, Circle, GeoPoint, Member, Mention, Post } from './types';
 
 // Everything here runs on the phone: the free Firebase (Spark) plan has no
 // Cloud Functions. The Firestore security rules enforce who may do what,
@@ -279,7 +281,17 @@ export async function updateMyMember(
   circleId: string,
   uid: string,
   data: Partial<
-    Pick<Member, 'displayName' | 'phoneNumber' | 'checkInTime' | 'timezone' | 'allowLocationRequests' | 'locationSchedules' | 'smsAlerts'>
+    Pick<
+      Member,
+      | 'displayName'
+      | 'nickname'
+      | 'phoneNumber'
+      | 'checkInTime'
+      | 'timezone'
+      | 'allowLocationRequests'
+      | 'locationSchedules'
+      | 'smsAlerts'
+    >
   >,
 ) {
   await updateDoc(doc(db, 'circles', circleId, 'members', uid), data);
@@ -373,19 +385,43 @@ function short(text: string, max = 140) {
 // Family updates feed and manual location sharing
 // ---------------------------------------------------------------------------
 
-export async function postUpdate(circleId: string, author: { uid: string; displayName: string }, text: string) {
-  await addDoc(collection(db, 'circles', circleId, 'posts'), {
+type Author = { uid: string; displayName: string; nickname?: string | null };
+
+/**
+ * Tells the family about a new post: people mentioned with "@" get a
+ * "mentioned you" notice instead of the usual one.
+ */
+async function notifyFamilyOfPost(circleId: string, author: Author, mentions: Mention[], notice: Omit<Notice, 'type'>) {
+  const tagged = new Set(mentions.map((m) => m.uid));
+  const others = await othersIn(circleId, author.uid);
+  await notify(
+    circleId,
+    others.filter((u) => !tagged.has(u)),
+    { ...notice, type: 'post' },
+  );
+  await notify(
+    circleId,
+    others.filter((u) => tagged.has(u)),
+    { ...notice, type: 'mention', title: `${nameOf(author)} mentioned you` },
+  );
+}
+
+export async function postUpdate(circleId: string, author: Author, text: string, mentions: Mention[] = []) {
+  const ref = await addDoc(collection(db, 'circles', circleId, 'posts'), {
     type: 'update',
     authorId: author.uid,
     authorName: author.displayName,
     text: text.trim(),
     location: null,
+    mentions,
     createdAt: serverTimestamp(),
   });
   await quietly(
-    othersIn(circleId, author.uid).then((to) =>
-      notify(circleId, to, { type: 'post', title: author.displayName, body: short(text.trim()), url: '/feed' }),
-    ),
+    notifyFamilyOfPost(circleId, author, mentions, {
+      title: author.displayName,
+      body: short(text.trim()),
+      url: mentions.length ? `/post/${ref.id}` : '/feed',
+    }),
   );
 }
 
@@ -622,9 +658,10 @@ async function encodeMedia(media: MomentMedia): Promise<{ data: string; contentT
 
 export async function postMoment(
   circleId: string,
-  author: { uid: string; displayName: string },
+  author: Author,
   media: MomentMedia,
   text: string,
+  mentions: Mention[] = [],
 ) {
   const encoded = await encodeMedia(media);
   const postRef = doc(collection(db, 'circles', circleId, 'posts'));
@@ -641,23 +678,21 @@ export async function postMoment(
     aspectRatio: media.aspectRatio ?? null,
     reactions: {},
     commentCount: 0,
+    mentions,
     createdAt: serverTimestamp(),
   });
   // Count Kumusta Moments per month for the monthly limit below Premium.
   batch.update(doc(db, 'circles', circleId), { [`momentCounts.${localDate().slice(0, 7)}`]: increment(1) });
   await batch.commit();
   await quietly(
-    othersIn(circleId, author.uid).then((to) =>
-      notify(circleId, to, {
-        type: 'post',
-        title:
-          media.type === 'photo'
-            ? `📷 ${author.displayName} shared a Kumusta Moment`
-            : `🎙️ ${author.displayName} sent a voice message`,
-        body: short(text.trim()) || 'Tap to see it.',
-        url: `/post/${postRef.id}`,
-      }),
-    ),
+    notifyFamilyOfPost(circleId, author, mentions, {
+      title:
+        media.type === 'photo'
+          ? `📷 ${author.displayName} shared a Kumusta Moment`
+          : `🎙️ ${author.displayName} sent a voice message`,
+      body: short(text.trim()) || 'Tap to see it.',
+      url: `/post/${postRef.id}`,
+    }),
   );
 }
 
@@ -681,19 +716,29 @@ export async function setHeart(circleId: string, postId: string, uid: string, he
   });
 }
 
-export async function addComment(circleId: string, postId: string, author: { uid: string; displayName: string }, text: string) {
+export async function addComment(circleId: string, postId: string, author: Author, text: string, mentions: Mention[] = []) {
   const postRef = doc(db, 'circles', circleId, 'posts', postId);
   const batch = writeBatch(db);
   batch.set(doc(collection(db, 'circles', circleId, 'posts', postId, 'comments')), {
     authorId: author.uid,
     authorName: author.displayName,
     text: text.trim(),
+    mentions,
     createdAt: serverTimestamp(),
   });
   batch.update(postRef, { commentCount: increment(1) });
   await batch.commit();
+  const tagged = mentions.map((m) => m.uid).filter((u) => u !== author.uid);
+  await quietly(
+    notify(circleId, tagged, {
+      type: 'mention',
+      title: `${nameOf(author)} mentioned you in a comment`,
+      body: short(text.trim()),
+      url: `/post/${postId}`,
+    }),
+  );
   const post = (await getDoc(postRef)).data();
-  if (!post || post.authorId === author.uid) return;
+  if (!post || post.authorId === author.uid || tagged.includes(post.authorId)) return;
   await quietly(
     notify(circleId, [post.authorId], {
       type: 'comment',

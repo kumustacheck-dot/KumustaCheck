@@ -12,9 +12,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Body, Button, ErrorText, Field, Row, Screen, styles } from '../components/ui';
 import { VoicePlayer } from '../components/family';
+import { MentionPicker } from '../components/mentions';
 import { useCircle } from '../context/SessionContext';
 import { postMoment, postUpdate, type MomentMedia } from '../lib/api';
 import { friendlyError } from '../lib/errors';
+import { findMentions } from '../lib/mentions';
 import { MOMENTS_PER_MONTH, hasFeature } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
 
@@ -38,7 +40,7 @@ function monthKey(d = new Date()) {
 export default function Compose() {
   const params = useLocalSearchParams<{ mode?: Mode }>();
   const mode: Mode = params.mode === 'photo' || params.mode === 'voice' ? params.mode : 'text';
-  const { circle, me } = useCircle();
+  const { circle, me, members } = useCircle();
   const [text, setText] = useState('');
   const [media, setMedia] = useState<MomentMedia | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,11 +55,12 @@ export default function Compose() {
     setError('');
     setBusy(true);
     try {
+      const mentions = findMentions(text, members, me.uid);
       if (isMoment) {
         if (!media) throw new Error(mode === 'photo' ? 'Please choose a photo first.' : 'Please record a voice message first.');
-        await postMoment(circle.id, me, media, text);
+        await postMoment(circle.id, me, media, text, mentions);
       } else {
-        await postUpdate(circle.id, me, text);
+        await postUpdate(circle.id, me, text, mentions);
       }
       router.back();
     } catch (e) {
@@ -92,6 +95,7 @@ export default function Compose() {
             autoFocus={!isMoment}
             hint={`${text.length}/${MAX_LENGTH}`}
           />
+          <MentionPicker members={members} myUid={me.uid} text={text} onChangeText={setText} maxLength={MAX_LENGTH} />
           <ErrorText>{error}</ErrorText>
           <Button
             title={busy && isMoment ? 'Uploading…' : 'Post'}

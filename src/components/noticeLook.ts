@@ -13,6 +13,8 @@ export const NOTICE_LOOK: Record<NotificationType, { icon: IconName; color: stri
   routine: { icon: 'list-outline', color: colors.primary, bg: colors.primarySoft },
   post: { icon: 'chatbubble-outline', color: colors.primary, bg: colors.primarySoft },
   comment: { icon: 'chatbubbles-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
+  mention: { icon: 'at-outline', color: colors.primary, bg: colors.primarySoft },
+  feeling: { icon: 'happy-outline', color: colors.call, bg: colors.callSoft },
   calendar: { icon: 'calendar-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
   location_request: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },
   location_response: { icon: 'location-outline', color: '#1D4ED8', bg: '#E0EAFF', plan: 'basic' },

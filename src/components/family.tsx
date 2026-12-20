@@ -4,10 +4,13 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Row, styles } from './ui';
+import { MemberAvatar, Row, styles } from './ui';
 import { LocationLink } from './LocationLink';
+import { MentionText } from './mentions';
 import { formatTime, relativeTime } from '../lib/dates';
+import { feelingById, todaysFeeling } from '../lib/feelings';
 import { activeStatus, statusLabel } from '../lib/memberStatus';
+import { nameOf } from '../lib/names';
 import { callMember } from '../lib/phone';
 import { checkInStatus, type CheckInStatus } from '../lib/status';
 import { colors, font, radius, space } from '../lib/theme';
@@ -15,17 +18,7 @@ import type { Member, Post } from '../lib/types';
 import { useCircle } from '../context/SessionContext';
 import { useMomentMedia } from '../lib/media';
 
-// Soft avatar colours, one per member (stable by uid), as on the mockup.
-const AVATAR_COLORS = ['#3F7FBF', '#B0417A', '#2E7D32', '#8E5CC2', '#C25A12', '#00838F'];
-export function avatarColor(uid: string): string {
-  let h = 0;
-  for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_COLORS[h % AVATAR_COLORS.length];
-}
-
-export function MemberAvatar({ member, size = 40 }: { member: { uid: string; displayName: string }; size?: number }) {
-  return <Avatar name={member.displayName} size={size} color={avatarColor(member.uid)} />;
-}
+export { avatarColor, MemberAvatar } from './ui';
 
 /** Orange "Call" pill used for missed check-ins and SOS. */
 export function CallButton({ member, label = 'Call' }: { member: Member; label?: string }) {
@@ -106,18 +99,22 @@ export function MemberStatusRow({ member, isMe, today }: { member: Member; isMe?
   const status = checkInStatus(member);
   const detail = statusDetail(member, status, today);
   const label = status === 'ok' ? 'Safe' : status === 'missed' ? 'Missed' : 'Pending';
+  const name = nameOf(member);
+  const feeling = feelingById(todaysFeeling(member)?.id);
+  const feelingText = feeling ? ` Feeling ${feeling.label.toLowerCase()} today.` : '';
   return (
     <Row style={{ paddingVertical: space.sm }}>
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1 }}
         accessible
-        accessibilityLabel={`${member.displayName}${isMe ? ' (you)' : ''}: ${label}. ${detail}.`}
+        accessibilityLabel={`${name}${isMe ? ' (you)' : ''}: ${label}. ${detail}.${feelingText}`}
       >
-        <MemberAvatar member={member} />
+        <MemberAvatar member={{ uid: member.uid, displayName: name }} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.body, { fontWeight: '700' }]}>
-            {member.displayName}
+            {name}
             {isMe ? ' (you)' : ''}
+            {feeling ? ` ${feeling.emoji}` : ''}
           </Text>
           <Text style={[styles.hint, status === 'missed' && { color: colors.call, fontWeight: '600' }]}>{detail}</Text>
           <StatusLine member={member} />
@@ -266,7 +263,7 @@ export function PostCard({
         )}
       </Row>
 
-      {post.text ? <Text style={styles.body}>{post.text}</Text> : null}
+      {post.text ? <MentionText text={post.text} mentions={post.mentions} /> : null}
 
       {post.type === 'photo' && post.hasMedia && !imageFailed && (
         <MomentPhoto post={post} onError={() => setImageFailed(true)} />

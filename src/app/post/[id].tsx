@@ -5,12 +5,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { collection, doc, onSnapshot, orderBy, query } from '@react-native-firebase/firestore';
 import { EmptyState, Loading, Row, Screen, styles } from '../../components/ui';
 import { MemberAvatar, PostCard } from '../../components/family';
+import { MentionPicker, MentionText } from '../../components/mentions';
 import { LockedFeature, useFeatureGate } from '../../components/plan';
 import { useCircle } from '../../context/SessionContext';
 import { addComment, deleteComment, deletePostWithMedia, setHeart } from '../../lib/api';
 import { relativeTime } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { db } from '../../lib/firebase';
+import { findMentions } from '../../lib/mentions';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { Comment, Post } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
@@ -32,7 +34,7 @@ function usePost(circleId: string, postId: string) {
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { circle, me } = useCircle();
+  const { circle, me, members } = useCircle();
   const { can } = useFeatureGate();
   const { loading, post } = usePost(circle.id, id);
   const comments = useLiveQuery<Comment>(
@@ -50,7 +52,7 @@ export default function PostScreen() {
     if (!text.trim()) return;
     setSending(true);
     try {
-      await addComment(circle.id, id, me, text);
+      await addComment(circle.id, id, me, text, findMentions(text, members, me.uid));
       setText('');
     } catch (e) {
       Alert.alert('Could not comment', friendlyError(e));
@@ -84,7 +86,7 @@ export default function PostScreen() {
                     <Text style={{ fontWeight: '700', fontSize: font.small, color: colors.text }}>{c.authorName}</Text>
                     <Text style={styles.hint}>{relativeTime(c.createdAt?.toDate())}</Text>
                   </Row>
-                  <Text style={styles.body}>{c.text}</Text>
+                  <MentionText text={c.text} mentions={c.mentions} />
                 </View>
                 {c.authorId === me.uid && (
                   <Pressable
@@ -128,6 +130,7 @@ export default function PostScreen() {
                 <Ionicons name="send" size={22} color={colors.white} />
               </Pressable>
             </Row>
+            <MentionPicker members={members} myUid={me.uid} text={text} onChangeText={setText} maxLength={500} />
           </>
         )}
       </Screen>

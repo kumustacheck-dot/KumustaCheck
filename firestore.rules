@@ -65,6 +65,30 @@ service cloud.firestore {
           && value.at == request.time);
     }
 
+    // Emotion Tracker choices.
+    function isFeelingId(value) {
+      return value in ['happy', 'okay', 'sad', 'angry', 'sick', 'tired', 'worried', 'grateful'];
+    }
+
+    // Today's feeling on a member's own record.
+    function isMemberFeeling(value) {
+      return value == null
+        || (value is map
+          && value.keys().hasOnly(['id', 'date', 'at'])
+          && isFeelingId(value.id)
+          && isDate(value.date)
+          && value.at == request.time);
+    }
+
+    function isNickname(value) {
+      return value == null || (value is string && value.size() > 0 && value.size() <= 30);
+    }
+
+    // "@Name" mentions on a post or comment: [{ uid, name }], at most 20.
+    function isMentions(value) {
+      return value is list && value.size() <= 20;
+    }
+
     function circlePlan(circleId) {
       return get(circlePath(circleId)).data.plan;
     }
@@ -260,10 +284,13 @@ service cloud.firestore {
           && changedOnly(['displayName', 'phoneNumber', 'checkInTime', 'timezone', 'lastCheckInDate', 'lastCheckInAt',
                           'allowLocationRequests', 'lastLocation', 'liveLocation', 'liveUntil',
                           'locationSchedules', 'smsAlerts', 'pushTokens', 'lastMissedAlertDate', 'lastEscalationDate',
-                          'status'])
+                          'status', 'nickname', 'feeling'])
           // Only checked when it changes, so other updates never fail on an old status.
           && (request.resource.data.get('status', null) == resource.data.get('status', null)
               || isMemberStatus(request.resource.data.get('status', null)))
+          && (request.resource.data.get('feeling', null) == resource.data.get('feeling', null)
+              || isMemberFeeling(request.resource.data.get('feeling', null)))
+          && isNickname(request.resource.data.get('nickname', null))
           && isShortString(request.resource.data.displayName, 60)
           && isTime(request.resource.data.checkInTime)
           && isPhone(request.resource.data.get('phoneNumber', null))
@@ -314,8 +341,10 @@ service cloud.firestore {
         allow read: if isMember(circleId);
         allow create: if isMember(circleId)
           && request.resource.data.keys().hasOnly(['type', 'authorId', 'authorName', 'text', 'location', 'createdAt',
-                                                    'hasMedia', 'durationMs', 'aspectRatio', 'reactions', 'commentCount'])
+                                                    'hasMedia', 'durationMs', 'aspectRatio', 'reactions', 'commentCount',
+                                                    'mentions'])
           && request.resource.data.authorId == request.auth.uid
+          && isMentions(request.resource.data.get('mentions', []))
           && request.resource.data.type in ['update', 'location', 'photo', 'voice']
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
           && isLocation(request.resource.data.location)
@@ -341,8 +370,9 @@ service cloud.firestore {
         match /comments/{commentId} {
           allow read: if isMember(circleId);
           allow create: if isMember(circleId) && hasBasic(circleId)
-            && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'text', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'text', 'createdAt', 'mentions'])
             && request.resource.data.authorId == request.auth.uid
+            && isMentions(request.resource.data.get('mentions', []))
             && isShortString(request.resource.data.text, 500)
             && request.resource.data.createdAt == request.time;
           // The comment's author, or the post's author (when deleting the post).
@@ -350,6 +380,19 @@ service cloud.firestore {
             && (resource.data.authorId == request.auth.uid
                 || get(/databases/$(database)/documents/circles/$(circleId)/posts/$(postId)).data.authorId == request.auth.uid);
         }
+      }
+
+      // Emotion Tracker: one document per member per day ("{date}_{uid}"), written only by that member.
+      match /feelings/{feelingId} {
+        allow read: if isMember(circleId);
+        allow create, update: if isMember(circleId)
+          && feelingId == request.resource.data.date + '_' + request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'date', 'feeling', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && isShortString(request.resource.data.displayName, 60)
+          && isDate(request.resource.data.date)
+          && isFeelingId(request.resource.data.feeling)
+          && request.resource.data.at == request.time;
       }
 
       // Kumusta Moments media (no Cloud Storage on the Spark plan): base64, under 1 MiB per document.

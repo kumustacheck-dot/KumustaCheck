@@ -24,7 +24,7 @@ export default function More() {
         <ListItem
           icon="person-circle-outline"
           title="My profile"
-          subtitle={[me.displayName, formatPhone(me.phoneNumber)].filter(Boolean).join(' · ')}
+          subtitle={[me.displayName, me.nickname && `"${me.nickname}"`, formatPhone(me.phoneNumber)].filter(Boolean).join(' · ')}
           onPress={() => router.push('/settings/profile')}
         />
         <Divider />

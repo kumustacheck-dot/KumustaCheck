@@ -150,6 +150,10 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="feelings"
+        options={{ title: 'Feelings', headerTitle: 'Emotion Tracker', tabBarIcon: icon('happy-outline', 'happy') }}
+      />
       <Tabs.Screen name="location" options={{ title: 'Location', tabBarIcon: icon('location-outline', 'location') }} />
       <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('ellipsis-horizontal', 'ellipsis-horizontal') }} />
     </Tabs>
