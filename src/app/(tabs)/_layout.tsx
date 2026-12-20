@@ -121,7 +121,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
+        // Six tabs: 12 sp keeps "Location" whole on narrow phones.
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,
