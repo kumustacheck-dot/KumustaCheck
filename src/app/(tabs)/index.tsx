@@ -84,7 +84,7 @@ export default function Home() {
 
       <View>
         <Text style={styles.title}>
-          {greeting()}, {me.displayName.split(' ')[0]}
+          {greeting()}, {me.nickname?.trim() || me.displayName.split(' ')[0]}
         </Text>
         <Body muted>Kumusta ka today? Let your family know.</Body>
       </View>
