@@ -110,8 +110,18 @@ export default function Feelings() {
         <Row style={{ gap: 0 }}>
           <View style={{ width: 92 }} />
           {days.map((d) => (
-            <Text key={d} style={[styles.hint, { flex: 1, textAlign: 'center', fontWeight: d === today ? '800' : '400' }]}>
-              {d === today ? 'Today' : weekdayShort(d)}
+            // Today keeps its short day name (so it fits on one line), in bold green.
+            <Text
+              key={d}
+              numberOfLines={1}
+              accessibilityLabel={d === today ? 'Today' : weekdayShort(d)}
+              style={[
+                styles.hint,
+                { flex: 1, textAlign: 'center' },
+                d === today && { fontWeight: '800', color: colors.primary },
+              ]}
+            >
+              {weekdayShort(d)}
             </Text>
           ))}
         </Row>
