@@ -21,21 +21,24 @@ cp .env.example .env.local   # optional: Google Maps key, see below
 
 ## Features
 
-Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (More → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
+Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (☰ menu → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
 
 | Feature | Plan |
 |---|---|
 | Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
+| Nickname ("Lola", "Kuya Ben"), set in My profile: shown to the family, in the Home greeting and used for @mentions | All |
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
-| Home dashboard: today's check-ins, alerts and activity, who is on the way, family updates, what's coming up, feature shortcuts | All |
+| Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, feature shortcuts | All |
+| **Emotion Tracker** (Feelings tab): one tap on a big face (Happy, Okay, Grateful, Tired, Sad, Worried, Angry, Sick, each with a Filipino word); the family's feelings today and over the last 7 days. Sad, Worried, Angry and Sick notify the family and show a **Call** button | All |
 | Daily "I'm Okay" check-in with a reminder at each member's own time, check-in history | Free |
 | Missed-check-in notifications with **Call** and **"I checked on them"** | Free |
 | One-Tap SOS: location attached, 5-second cancel, call each contact, **Call 911**, "SOS resolved" notice | Free |
 | Routine Checklist, with an optional time and a reminder on the assigned member's phone (or everyone's for "Anyone") | Free |
 | Family updates (text), manual location sharing | Free |
+| **@mentions** on Updates: tap a family member's name to mention them (tap again to remove); the name is highlighted and they get a "mentioned you" notification. Also in photo and voice captions (Basic) and comments (Basic) | Free |
 | Location in words: place names instead of coordinates, an optional note, and an "I'm at / Heading to" status that lasts 12 hours | Free |
 | **Stop sharing my location**: one button turns off every kind of sharing and tells the family | Free |
-| Notifications (bell icon) | Free |
+| Notifications (bell icon), and the ☰ menu next to it for profile, family circle, plan and settings | Free |
 | Choose a Plan, pilot plan switcher and 30-day trial | — |
 | Kumusta Moments: photos (resized) and voice messages up to 90 s (30 a month; unlimited on Premium) | Basic |
 | Comments and reactions (hearts) | Basic |
@@ -61,22 +64,26 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 src/app/              Screens (Expo Router: every file is a route)
   (auth)/             Sign in, sign up, phone, password reset
   onboarding/         Create a Family Circle or Join via Invitation Code (name, phone, check-in time)
-  (tabs)/             Home, Updates, Check-in (center heart), Location, More
-  settings/           Profile, members, check-in time, plan, privacy, SMS
+  (tabs)/             Home, Updates, Check-in (center heart), Feelings, Location
+  more                The ☰ menu screen (opened from the button next to the bell)
+  settings/           Profile (name, nickname, phone), members, check-in time, plan, privacy, SMS
   sos, notifications, routines, calendar, event, compose, post/[id], history,
   pulse, reports, safe-arrival, place, share-location, status,
   location-schedules, voice-check-in, support
-src/components/       Shared UI (dashboard, family map, splash, Back button, form fields)
+src/components/       Shared UI (dashboard, family map, splash, Back button, form fields,
+                      header bell and ☰ menu, mention picker)
 src/context/          SessionContext: signed-in user, circle and members (live)
 src/lib/              Firebase and data access (api.ts)
                       notify.ts: inbox + Expo push + simulated SMS
                       sweep.ts: missed check-ins and other scheduled alerts
                       background.ts: live location, Safe Arrival, stop sharing
                       *Reminders.ts: calendar and routine reminders on the phone
+                      feelings.ts: Emotion Tracker; mentions.ts: @mentions; names.ts: nicknames
                       maps.ts, placeName.ts, memberStatus.ts, otaUpdates.ts, plans.ts, ...
 plugins/              Config plugin for the Android build (Kotlin metadata fix)
 assets/images/        KumustaCheck logo, icon and monochrome icon
-firestore.rules       Security rules: membership, plan locks and member limits
+firestore.rules       Security rules: membership, plan locks, member limits, nicknames,
+                      feelings (circles/{id}/feelings/{date}_{uid}) and mentions
 ```
 
 `android/` and `ios/` are generated by `npx expo prebuild` and are not committed. Change native settings in `app.json`, `app.config.ts` or `plugins/` instead.
@@ -136,10 +143,15 @@ iOS builds need an Apple Developer account and are not part of the pilot.
 
 ## Over-the-air updates
 
-The app uses **EAS Update**. It checks for an update when it opens and when it comes back to the foreground, and asks before restarting (`src/lib/otaUpdates.ts`). More shows the app version and the current update id.
+The app uses **EAS Update**, and installs updates **automatically, without asking** (`src/lib/otaUpdates.ts`). It checks when it opens and when it comes back to the foreground:
+
+- an update that finishes downloading within 15 seconds of opening is applied at once (it looks like a slightly longer splash screen);
+- otherwise it waits, and is applied the next time the app is opened, or brought back after at least 2 minutes away. Coming back from the camera, photo picker or a permission prompt doesn't count, so a half-written post is never lost.
+
+The bottom of the ☰ menu shows the app version and the current update id.
 
 ```bash
-npx eas-cli@latest update --branch preview -m "What changed"
+npx eas-cli@latest update --branch preview --environment preview -m "What changed"
 ```
 
 - `runtimeVersion` follows the app version (`policy: appVersion`). JavaScript-only changes can go out as an update.
@@ -154,11 +166,11 @@ npm run lint
 
 ## SMS in pilot mode
 
-No SMS provider is connected and **no real texts are sent**. `src/lib/notify.ts` writes each text that would go out (160 characters max, to members with a mobile number who haven't turned SMS off) to `circles/{id}/smsOutbox`, and the app shows it under More → SMS alerts → *Simulated SMS outbox*. Real SMS would need a server (Blaze plan) so the provider's API key stays secret.
+No SMS provider is connected and **no real texts are sent**. `src/lib/notify.ts` writes each text that would go out (160 characters max, to members with a mobile number who haven't turned SMS off) to `circles/{id}/smsOutbox`, and the app shows it under ☰ menu → SMS alerts → *Simulated SMS outbox*. Real SMS would need a server (Blaze plan) so the provider's API key stays secret.
 
 ## Answering support requests
 
-Help requests are stored in `supportRequests` (Premium ones have `priority: true`). To answer one, open it in the Firebase console, set a `reply` field and change `status` to `answered`. The member sees the reply under More → Help & support.
+Help requests are stored in `supportRequests` (Premium ones have `priority: true`). To answer one, open it in the Firebase console, set a `reply` field and change `status` to `answered`. The member sees the reply under ☰ menu → Help & support.
 
 ## Location and privacy
 
