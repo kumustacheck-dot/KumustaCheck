@@ -1,40 +1,49 @@
 import { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Timestamp, collection, query, where } from '@react-native-firebase/firestore';
-import { Body, Button, Card, Loading, Row, Screen, styles, type IconName } from '../components/ui';
-import { MemberAvatar } from '../components/family';
+import { Body, Button, Card, Loading, MemberAvatar, Row, Screen, styles, type IconName } from '../components/ui';
 import { LockedFeature, useFeatureGate } from '../components/plan';
 import { useCircle } from '../context/SessionContext';
+import { friendlyError } from '../lib/errors';
 import { db } from '../lib/firebase';
-import { computeReport, formatMinutes, monthLabel, recentMonths, reportText } from '../lib/reports';
+import { nameOf } from '../lib/names';
+import { shareFamilyReportPdf, shareMemberReportPdf } from '../lib/reportPdf';
+import { computeReport, formatMinutes, monthLabel, recentMonths, type FamilyReport, type MemberReport } from '../lib/reports';
 import { colors, font, radius, space } from '../lib/theme';
-import type { CheckIn, Post, RoutineLog, SosAlert, Trip } from '../lib/types';
+import type { CheckIn, FeelingLog, Post, RoutineLog, SosAlert, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
+const MONTHS_BACK = 12;
 
 function monthRange(month: string) {
   const [y, m] = month.split('-').map(Number);
   return { start: Timestamp.fromDate(new Date(y, m - 1, 1)), end: Timestamp.fromDate(new Date(y, m, 1)) };
 }
 
-/** Advanced family activity reports (Family Premium). */
+/**
+ * Activity reports (Family Premium): pick a month, then Everyone or one
+ * person, and download that report as a PDF.
+ */
 export default function Reports() {
-  const { circle, members } = useCircle();
+  const { circle, me, members } = useCircle();
   const { can } = useFeatureGate();
   const enabled = can('activityReports');
   const [now] = useState(() => Date.now());
-  const [months] = useState(() => recentMonths(now, 3));
-  const [month, setMonth] = useState(months[0]);
+  const [months] = useState(() => recentMonths(now, MONTHS_BACK));
+  const [monthIndex, setMonthIndex] = useState(0);
+  const month = months[monthIndex];
+  const [who, setWho] = useState<'all' | string>('all');
+  const [exporting, setExporting] = useState(false);
   const { start, end } = monthRange(month);
   const key = `report:${circle.id}:${enabled}:${month}`;
   const col = (name: string) => collection(db, 'circles', circle.id, name);
+  const byDate = (name: string) => query(col(name), where('date', '>=', `${month}-01`), where('date', '<=', `${month}-31`));
 
-  const checkins = useLiveQuery<CheckIn>(
-    enabled ? query(col('checkins'), where('date', '>=', `${month}-01`), where('date', '<=', `${month}-31`)) : null,
-    `${key}:checkins`,
-  );
+  const checkins = useLiveQuery<CheckIn>(enabled ? byDate('checkins') : null, `${key}:checkins`);
+  const logs = useLiveQuery<RoutineLog>(enabled ? byDate('routineLogs') : null, `${key}:logs`);
+  const feelings = useLiveQuery<FeelingLog>(enabled ? byDate('feelings') : null, `${key}:feelings`);
   const posts = useLiveQuery<Post>(
     enabled ? query(col('posts'), where('createdAt', '>=', start), where('createdAt', '<', end)) : null,
     `${key}:posts`,
@@ -42,10 +51,6 @@ export default function Reports() {
   const sos = useLiveQuery<SosAlert>(
     enabled ? query(col('sos'), where('createdAt', '>=', start), where('createdAt', '<', end)) : null,
     `${key}:sos`,
-  );
-  const logs = useLiveQuery<RoutineLog>(
-    enabled ? query(col('routineLogs'), where('date', '>=', `${month}-01`), where('date', '<=', `${month}-31`)) : null,
-    `${key}:logs`,
   );
   const trips = useLiveQuery<Trip>(
     enabled ? query(col('trips'), where('startedAt', '>=', start), where('startedAt', '<', end)) : null,
@@ -58,124 +63,314 @@ export default function Reports() {
         <LockedFeature
           feature="activityReports"
           title="Activity reports"
-          description="A monthly report of each member's check-ins, safety alerts and family activity, ready to share."
+          description="A monthly report for each member and for the whole family, ready to download as a PDF."
         />
       </Screen>
     );
   }
 
-  const loading = checkins.loading || posts.loading || sos.loading || logs.loading || trips.loading;
-  const report = loading ? null : computeReport(month, members, checkins.data, posts.data, sos.data, logs.data, trips.data, now);
+  const loading = checkins.loading || posts.loading || sos.loading || logs.loading || trips.loading || feelings.loading;
+  const report = loading
+    ? null
+    : computeReport(month, members, checkins.data, posts.data, sos.data, logs.data, trips.data, feelings.data, now);
   const smsCount = circle.smsCounts?.[month] ?? 0;
+  // Me first, then the rest of the family.
+  const people = [me, ...members.filter((m) => m.uid !== me.uid)];
+  const selected = report && who !== 'all' ? report.members.find((r) => r.member.uid === who) ?? null : null;
+
+  async function download() {
+    if (!report) return;
+    setExporting(true);
+    try {
+      if (selected) await shareMemberReportPdf(report, selected, circle.name);
+      else await shareFamilyReportPdf(report, circle.name, smsCount);
+    } catch (e) {
+      Alert.alert('Could not make the PDF', friendlyError(e));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const downloadLabel = selected
+    ? `Download ${selected.member.uid === me.uid ? 'my' : `${nameOf(selected.member)}'s`} report (PDF)`
+    : 'Download family report (PDF)';
 
   return (
     <Screen>
-      <Row style={{ gap: space.sm }}>
-        {months.map((m) => {
-          const sel = m === month;
-          return (
-            <Pressable
-              key={m}
-              onPress={() => setMonth(m)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: sel }}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.round,
-                backgroundColor: sel ? colors.primary : colors.surface,
-                borderWidth: 1,
-                borderColor: sel ? colors.primary : colors.border,
-              }}
-            >
-              <Text style={{ fontSize: font.small, fontWeight: '700', color: sel ? colors.white : colors.text }}>
-                {monthLabel(m).split(' ')[0]}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {/* Month */}
+      <Row style={{ justifyContent: 'space-between' }}>
+        <RoundButton
+          icon="chevron-back"
+          label="Earlier month"
+          disabled={monthIndex >= months.length - 1}
+          onPress={() => setMonthIndex((i) => i + 1)}
+        />
+        <Text style={[styles.heading, { flex: 1, textAlign: 'center' }]}>{monthLabel(month)}</Text>
+        <RoundButton icon="chevron-forward" label="Later month" disabled={monthIndex === 0} onPress={() => setMonthIndex((i) => i - 1)} />
       </Row>
+
+      {/* Whose report */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+        <PersonChip label="Everyone" selected={who === 'all'} onPress={() => setWho('all')} icon="people" />
+        {people.map((m) => (
+          <PersonChip
+            key={m.uid}
+            label={m.uid === me.uid ? 'Me' : nameOf(m)}
+            selected={who === m.uid}
+            onPress={() => setWho(m.uid)}
+            avatar={{ uid: m.uid, displayName: nameOf(m) }}
+          />
+        ))}
+      </ScrollView>
 
       {!report ? (
         <Loading />
+      ) : selected ? (
+        <MemberView r={selected} />
       ) : (
+        <FamilyView report={report} smsCount={smsCount} onOpen={setWho} />
+      )}
+
+      {report && (
         <>
-          <Card style={{ alignItems: 'center', gap: 2 }}>
-            <Text style={styles.hint}>Family check-in rate · {monthLabel(month)}</Text>
-            <Text style={{ fontSize: 44, fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
-            <Text style={styles.hint}>
-              {report.checkIns} check-ins · {report.missed} missed
-            </Text>
-          </Card>
-
-          <Row style={{ gap: space.sm }}>
-            <Stat icon="warning-outline" value={report.sos} label="SOS" />
-            <Stat icon="flag-outline" value={report.arrivals} label="Arrivals" />
-            <Stat icon="chatbubble-ellipses-outline" value={smsCount} label="SMS" />
-          </Row>
-          <Row style={{ gap: space.sm }}>
-            <Stat icon="images-outline" value={report.moments} label="Moments" />
-            <Stat icon="newspaper-outline" value={report.updates} label="Updates" />
-            <Stat icon="list-outline" value={report.routines} label="Routines" />
-          </Row>
-
-          <Card>
-            <Text style={styles.heading}>Check-ins by week</Text>
-            <WeekBars weeks={report.weeks} />
-          </Card>
-
-          <Text style={styles.heading}>By member</Text>
-          {report.members.map((r) => (
-            <Card key={r.member.uid}>
-              <Row>
-                <MemberAvatar member={r.member} size={40} />
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Text style={[styles.body, { fontWeight: '700' }]}>{r.member.displayName}</Text>
-                    <Text style={[styles.body, { fontWeight: '800' }]}>{pct(r.rate)}</Text>
-                  </Row>
-                  <View
-                    style={{ height: 10, borderRadius: 5, backgroundColor: colors.primarySoft, overflow: 'hidden' }}
-                    accessible
-                    accessibilityLabel={`${r.member.displayName} checked in on ${pct(r.rate)} of days`}
-                  >
-                    <View style={{ width: `${Math.round((r.rate ?? 0) * 100)}%`, height: '100%', borderRadius: 5, backgroundColor: colors.primary }} />
-                  </View>
-                </View>
-              </Row>
-              <Row style={{ gap: space.md, flexWrap: 'wrap' }}>
-                <Count icon="checkmark-circle" color={colors.primary} value={r.onTime} label="on time" />
-                <Count icon="time" color={colors.warning} value={r.late} label="late" />
-                <Count icon="alert-circle" color={colors.danger} value={r.missed} label="missed" />
-              </Row>
-              <Text style={styles.hint}>
-                {[
-                  r.averageMinutes !== null ? `Usually checks in at ${formatMinutes(r.averageMinutes)}` : null,
-                  `best streak ${r.longestStreak} day${r.longestStreak === 1 ? '' : 's'}`,
-                  r.voice ? `${r.voice} by voice` : null,
-                  r.sos ? `${r.sos} SOS` : null,
-                  r.moments ? `${r.moments} Moments` : null,
-                  r.routines ? `${r.routines} routines` : null,
-                  r.arrivals ? `${r.arrivals} safe arrivals` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            </Card>
-          ))}
-
-          <Button
-            title="Share this report"
-            icon="share-outline"
-            variant="secondary"
-            onPress={() => Share.share({ message: reportText(report, circle.name, smsCount) })}
-          />
-          <Body muted>Reports cover each member from the day they joined. "Late" means more than an hour after their check-in time.</Body>
+          <Button title={exporting ? 'Making the PDF…' : downloadLabel} icon="download-outline" onPress={download} loading={exporting} />
+          <Body muted>
+            {selected
+              ? 'Save it to your phone or Google Drive, or send it in a chat.'
+              : 'The family report has a summary page, then a page for each member.'}{' '}
+            "Late" means more than an hour after the member's check-in time.
+          </Body>
         </>
       )}
     </Screen>
+  );
+}
+
+function RoundButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: 'chevron-back' | 'chevron-forward';
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primarySoft,
+        opacity: disabled ? 0.35 : 1,
+      }}
+    >
+      <Ionicons name={icon} size={24} color={colors.primaryDark} />
+    </Pressable>
+  );
+}
+
+function PersonChip({
+  label,
+  selected,
+  onPress,
+  avatar,
+  icon,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  avatar?: { uid: string; displayName: string };
+  icon?: IconName;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${label}'s report`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
+        minHeight: 48,
+        paddingLeft: 4,
+        paddingRight: space.md,
+        borderRadius: radius.round,
+        borderWidth: 1.5,
+        borderColor: selected ? colors.primary : colors.border,
+        backgroundColor: selected ? colors.primarySoft : colors.surface,
+      }}
+    >
+      {avatar ? (
+        <MemberAvatar member={avatar} size={36} />
+      ) : (
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon ?? 'people'} size={20} color={colors.white} />
+        </View>
+      )}
+      <Text style={{ fontSize: font.body, fontWeight: '700', color: selected ? colors.primaryDark : colors.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function RateBar({ rate, label }: { rate: number | null; label: string }) {
+  return (
+    <View style={{ height: 10, borderRadius: 5, backgroundColor: colors.primarySoft, overflow: 'hidden' }} accessible accessibilityLabel={label}>
+      <View style={{ width: `${Math.round((rate ?? 0) * 100)}%`, height: '100%', borderRadius: 5, backgroundColor: colors.primary }} />
+    </View>
+  );
+}
+
+function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCount: number; onOpen: (uid: string) => void }) {
+  return (
+    <>
+      <Card style={{ alignItems: 'center', gap: 2 }}>
+        <Text style={styles.hint}>Family check-in rate</Text>
+        <Text style={{ fontSize: 44, fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
+        <Text style={styles.hint}>
+          {report.checkIns} check-ins · {report.missed} missed
+        </Text>
+      </Card>
+
+      <Row style={{ gap: space.sm }}>
+        <Stat icon="warning-outline" value={report.sos} label="SOS" />
+        <Stat icon="flag-outline" value={report.arrivals} label="Arrivals" />
+        <Stat icon="chatbubble-ellipses-outline" value={smsCount} label="SMS" />
+      </Row>
+      <Row style={{ gap: space.sm }}>
+        <Stat icon="images-outline" value={report.moments} label="Moments" />
+        <Stat icon="newspaper-outline" value={report.updates} label="Updates" />
+        <Stat icon="list-outline" value={report.routines} label="Routines" />
+      </Row>
+
+      <Card>
+        <Text style={styles.heading}>Check-ins by week</Text>
+        <WeekBars weeks={report.weeks} />
+      </Card>
+
+      <Card style={{ paddingVertical: space.xs }}>
+        <Text style={[styles.heading, { paddingTop: space.sm }]}>Each member</Text>
+        {report.members.map((r, i) => {
+          const top = r.feelings[0];
+          return (
+            <Pressable
+              key={r.member.uid}
+              onPress={() => onOpen(r.member.uid)}
+              accessibilityRole="button"
+              accessibilityLabel={`${nameOf(r.member)}: ${pct(r.rate)} checked in. Open their report`}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                paddingVertical: space.md,
+                borderTopWidth: i ? 1 : 0,
+                borderTopColor: colors.border,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <MemberAvatar member={{ uid: r.member.uid, displayName: nameOf(r.member) }} size={40} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text style={[styles.body, { fontWeight: '700', flex: 1 }]} numberOfLines={1}>
+                    {nameOf(r.member)} {top ? top.feeling.emoji : ''}
+                  </Text>
+                  <Text style={[styles.body, { fontWeight: '800' }]}>{pct(r.rate)}</Text>
+                </Row>
+                <RateBar rate={r.rate} label={`${pct(r.rate)} checked in`} />
+              </View>
+              <Ionicons name="chevron-forward" size={22} color={colors.textMuted} />
+            </Pressable>
+          );
+        })}
+      </Card>
+    </>
+  );
+}
+
+function MemberView({ r }: { r: MemberReport }) {
+  const name = nameOf(r.member);
+  const top = r.feelings[0];
+  const rows: { icon: IconName; label: string; value: string }[] = [
+    { icon: 'time-outline', label: 'Usual check-in time', value: r.averageMinutes !== null ? formatMinutes(r.averageMinutes) : '—' },
+    { icon: 'flame-outline', label: 'Best streak', value: `${r.longestStreak} day${r.longestStreak === 1 ? '' : 's'}` },
+    { icon: 'mic-outline', label: 'Checked in by voice', value: String(r.voice) },
+    { icon: 'warning-outline', label: 'SOS alerts sent', value: String(r.sos) },
+    { icon: 'images-outline', label: 'Moments shared', value: String(r.moments) },
+    { icon: 'list-outline', label: 'Routines done', value: String(r.routines) },
+    { icon: 'flag-outline', label: 'Safe arrivals', value: String(r.arrivals) },
+  ];
+  return (
+    <>
+      <Card style={{ alignItems: 'center', gap: space.xs }}>
+        <MemberAvatar member={{ uid: r.member.uid, displayName: name }} size={56} />
+        <Text style={styles.heading}>{name}</Text>
+        <Text style={{ fontSize: 44, fontWeight: '800', color: colors.text }}>{pct(r.rate)}</Text>
+        <Text style={styles.hint}>
+          checked in on {r.onTime + r.late} of {r.expected} day{r.expected === 1 ? '' : 's'}
+        </Text>
+      </Card>
+
+      <Row style={{ gap: space.sm }}>
+        <Stat icon="checkmark-circle-outline" value={r.onTime} label="On time" />
+        <Stat icon="time-outline" value={r.late} label="Late" />
+        <Stat icon="alert-circle-outline" value={r.missed} label="Missed" />
+      </Row>
+
+      <Card style={{ paddingVertical: space.xs }}>
+        {rows.map((row, i) => (
+          <Row
+            key={row.label}
+            style={{ paddingVertical: space.sm, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}
+            accessible
+            accessibilityLabel={`${row.label}: ${row.value}`}
+          >
+            <Ionicons name={row.icon} size={22} color={colors.primary} />
+            <Text style={[styles.body, { flex: 1 }]}>{row.label}</Text>
+            <Text style={[styles.body, { fontWeight: '800' }]}>{row.value}</Text>
+          </Row>
+        ))}
+      </Card>
+
+      <Card>
+        <Text style={styles.heading}>Feelings this month</Text>
+        {top ? (
+          <>
+            <Text style={styles.body}>
+              Most often:{' '}
+              <Text style={{ fontWeight: '800' }}>
+                {top.feeling.emoji} {top.feeling.label}
+              </Text>{' '}
+              ({top.count} of {r.journal.length} day{r.journal.length === 1 ? '' : 's'})
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {r.feelings.map(({ feeling, count }) => (
+                <View
+                  key={feeling.id}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, minHeight: 36, borderRadius: radius.round, backgroundColor: feeling.bg }}
+                  accessible
+                  accessibilityLabel={`${feeling.label}: ${count} days`}
+                >
+                  <Text style={{ fontSize: 18 }}>{feeling.emoji}</Text>
+                  <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>× {count}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.hint}>See each day and the notes in the Feelings tab's journal. The PDF includes them too.</Text>
+          </>
+        ) : (
+          <Text style={styles.hint}>No feelings shared this month.</Text>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -190,17 +385,6 @@ function Stat({ icon, value, label }: { icon: IconName; value: number; label: st
       <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{value}</Text>
       <Text style={styles.hint}>{label}</Text>
     </View>
-  );
-}
-
-function Count({ icon, color, value, label }: { icon: IconName; color: string; value: number; label: string }) {
-  return (
-    <Row style={{ gap: 4 }}>
-      <Ionicons name={icon} size={18} color={color} />
-      <Text style={styles.body}>
-        <Text style={{ fontWeight: '700' }}>{value}</Text> {label}
-      </Text>
-    </Row>
   );
 }
 

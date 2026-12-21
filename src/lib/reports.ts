@@ -3,7 +3,8 @@
 
 import { localDate, localMinutes, parseTime } from './dates';
 import { MISSED_GRACE_MINUTES } from './status';
-import type { CheckIn, Member, Post, RoutineLog, SosAlert, Trip } from './types';
+import { countFeelings, type Feeling } from './feelings';
+import type { CheckIn, FeelingLog, Member, Post, RoutineLog, SosAlert, Trip } from './types';
 import { MOMENT_TYPES } from './types';
 
 export interface MemberReport {
@@ -23,6 +24,10 @@ export interface MemberReport {
   moments: number;
   routines: number;
   arrivals: number;
+  /** Feelings shared this month, most common first. */
+  feelings: { feeling: Feeling; count: number }[];
+  /** Journal entries this month, oldest first. */
+  journal: FeelingLog[];
 }
 
 export interface WeekReport {
@@ -44,6 +49,8 @@ export interface FamilyReport {
   updates: number;
   routines: number;
   arrivals: number;
+  /** Feelings shared by everyone this month, most common first. */
+  feelings: { feeling: Feeling; count: number }[];
 }
 
 /** "YYYY-MM" → every date in that month as YYYY-MM-DD. */
@@ -83,11 +90,13 @@ export function computeReport(
   sos: SosAlert[],
   logs: RoutineLog[],
   trips: Trip[],
+  feelings: FeelingLog[],
   now: number,
 ): FamilyReport {
   const dates = monthDates(month);
   const inMonth = (d: Date | undefined | null) => !!d && localDate(d).startsWith(month);
   const monthCheckins = checkins.filter((c) => c.date.startsWith(month));
+  const monthFeelings = feelings.filter((f) => f.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
   /** Per date: [expected, checked in], for the weekly trend. */
   const perDate = new Map<string, [number, number]>(dates.map((d) => [d, [0, 0]]));
 
@@ -147,6 +156,8 @@ export function computeReport(
       moments: posts.filter((p) => p.authorId === m.uid && MOMENT_TYPES.includes(p.type) && inMonth(p.createdAt?.toDate())).length,
       routines: logs.filter((l) => l.doneBy === m.uid && l.date.startsWith(month)).length,
       arrivals: trips.filter((t) => t.uid === m.uid && t.status === 'arrived' && inMonth(t.arrivedAt?.toDate())).length,
+      feelings: countFeelings(monthFeelings.filter((f) => f.uid === m.uid).map((f) => f.feeling)),
+      journal: monthFeelings.filter((f) => f.uid === m.uid),
     };
   });
 
@@ -173,6 +184,7 @@ export function computeReport(
     updates: posts.filter((p) => !MOMENT_TYPES.includes(p.type) && inMonth(p.createdAt?.toDate())).length,
     routines: logs.filter((l) => l.date.startsWith(month)).length,
     arrivals: trips.filter((t) => t.status === 'arrived' && inMonth(t.arrivedAt?.toDate())).length,
+    feelings: countFeelings(monthFeelings.map((f) => f.feeling)),
   };
 }
 

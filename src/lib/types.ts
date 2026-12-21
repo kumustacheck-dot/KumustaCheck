@@ -184,6 +184,8 @@ export interface FeelingLog {
   displayName: string;
   date: string;
   feeling: FeelingId;
+  /** Optional journal note for the day ("Masakit ang ulo ko"). */
+  note?: string | null;
   at: Timestamp | null;
 }
 

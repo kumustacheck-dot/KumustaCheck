@@ -387,12 +387,17 @@ service cloud.firestore {
         allow read: if isMember(circleId);
         allow create, update: if isMember(circleId)
           && feelingId == request.resource.data.date + '_' + request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'date', 'feeling', 'at'])
+          && request.resource.data.keys().hasOnly(['uid', 'displayName', 'date', 'feeling', 'at', 'note'])
           && request.resource.data.uid == request.auth.uid
           && isShortString(request.resource.data.displayName, 60)
           && isDate(request.resource.data.date)
           && isFeelingId(request.resource.data.feeling)
-          && request.resource.data.at == request.time;
+          // Optional journal note.
+          && (request.resource.data.get('note', null) == null
+              || (request.resource.data.note is string && request.resource.data.note.size() <= 200))
+          // A new feeling sets the time; saving only a note keeps it.
+          && (request.resource.data.at == request.time
+              || (resource != null && request.resource.data.at == resource.data.at));
       }
 
       // Kumusta Moments media (no Cloud Storage on the Spark plan): base64, under 1 MiB per document.

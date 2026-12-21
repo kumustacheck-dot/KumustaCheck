@@ -1,4 +1,4 @@
-import { doc, serverTimestamp, writeBatch } from '@react-native-firebase/firestore';
+import { doc, serverTimestamp, updateDoc, writeBatch } from '@react-native-firebase/firestore';
 import { localDate } from './dates';
 import { db } from './firebase';
 import { nameOf } from './names';
@@ -41,6 +41,32 @@ export function todaysFeeling(member: Pick<Member, 'feeling' | 'timezone'>, now 
   return f && f.date === localDate(now, member.timezone) ? f : null;
 }
 
+export const MAX_FEELING_NOTE = 200;
+
+/** Saves (or clears) the journal note for today's feeling. Needs a feeling for today first. */
+export async function saveFeelingNote(circleId: string, me: Member, note: string) {
+  const today = todaysFeeling(me);
+  if (!today) throw new Error('Please tap how you feel first.');
+  const text = note.trim().slice(0, MAX_FEELING_NOTE);
+  await updateDoc(doc(db, 'circles', circleId, 'feelings', `${today.date}_${me.uid}`), { note: text || null });
+}
+
+/** The date `days` after `ymd` (before it, if negative), as YYYY-MM-DD. */
+export function addDays(ymd: string, days: number): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Feelings counted, most common first. */
+export function countFeelings(ids: FeelingId[]): { feeling: Feeling; count: number }[] {
+  const counts = new Map<FeelingId, number>();
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return FEELINGS.filter((f) => counts.has(f.id))
+    .map((feeling) => ({ feeling, count: counts.get(feeling.id)! }))
+    .sort((a, b) => b.count - a.count);
+}
+
 /**
  * Saves how I feel today (tapping again later in the day replaces it) and,
  * for feelings like "Sick" or "Sad", lets the rest of the family know.
@@ -54,13 +80,12 @@ export async function setMyFeeling(circleId: string, me: Member, id: FeelingId) 
   batch.update(doc(db, 'circles', circleId, 'members', me.uid), {
     feeling: { id, date, at: serverTimestamp() },
   });
-  batch.set(doc(db, 'circles', circleId, 'feelings', `${date}_${me.uid}`), {
-    uid: me.uid,
-    displayName: nameOf(me),
-    date,
-    feeling: id,
-    at: serverTimestamp(),
-  });
+  // Merge, so a note written earlier today stays when the feeling changes.
+  batch.set(
+    doc(db, 'circles', circleId, 'feelings', `${date}_${me.uid}`),
+    { uid: me.uid, displayName: nameOf(me), date, feeling: id, at: serverTimestamp() },
+    { merge: true },
+  );
   await batch.commit();
   if (!feeling.concern || before === id) return;
   const name = nameOf(me);

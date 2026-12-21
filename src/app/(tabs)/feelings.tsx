@@ -1,31 +1,27 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, query, where } from '@react-native-firebase/firestore';
 import { CallIconButton } from '../../components/family';
-import { Card, ErrorText, Heading, MemberAvatar, Row, Screen, styles } from '../../components/ui';
+import { FeelingsJournal } from '../../components/FeelingsJournal';
+import { Button, Card, ErrorText, Heading, MemberAvatar, Row, Screen, styles } from '../../components/ui';
 import { useCircle } from '../../context/SessionContext';
-import { localDate } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
-import { FEELINGS, feelingById, setMyFeeling, todaysFeeling, type Feeling } from '../../lib/feelings';
+import {
+  FEELINGS,
+  MAX_FEELING_NOTE,
+  feelingById,
+  saveFeelingNote,
+  setMyFeeling,
+  todaysFeeling,
+  type Feeling,
+} from '../../lib/feelings';
 import { db } from '../../lib/firebase';
 import { nameOf } from '../../lib/names';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { FeelingId, FeelingLog, Member } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
-
-const WEEK_DAYS = 7;
-
-function addDays(ymd: string, days: number): string {
-  const d = new Date(`${ymd}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-function weekdayShort(ymd: string): string {
-  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString([], { weekday: 'short', timeZone: 'UTC' });
-}
 
 /**
  * Emotion Tracker: one tap on a big face tells the family how you feel today.
@@ -38,13 +34,16 @@ export default function Feelings() {
   const [error, setError] = useState('');
   const [justTold, setJustTold] = useState<Feeling | null>(null);
 
-  const mine = feelingById(todaysFeeling(me)?.id);
-  const today = localDate();
-  const days = Array.from({ length: WEEK_DAYS }, (_, i) => addDays(today, i - (WEEK_DAYS - 1)));
-  const week = useLiveQuery<FeelingLog>(
-    query(collection(db, 'circles', circle.id, 'feelings'), where('date', '>=', days[0])),
-    `feelings:${circle.id}:${days[0]}`,
+  const todays = todaysFeeling(me);
+  const mine = feelingById(todays?.id);
+  // Today's journal entry, for its note.
+  const entry = useLiveQuery<FeelingLog>(
+    todays
+      ? query(collection(db, 'circles', circle.id, 'feelings'), where('uid', '==', me.uid), where('date', '==', todays.date))
+      : null,
+    `feeling-today:${circle.id}:${me.uid}:${todays?.date}`,
   );
+  const savedNote = entry.data[0]?.note ?? '';
 
   async function choose(f: Feeling) {
     if (saving) return;
@@ -91,6 +90,11 @@ export default function Feelings() {
         </Row>
       )}
 
+      {mine && !entry.loading && (
+        // Re-mounts when the saved note changes, so the box starts with it.
+        <NoteBox key={`${todays?.date}:${savedNote}`} savedNote={savedNote} onSave={(n) => saveFeelingNote(circle.id, me, n)} />
+      )}
+
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {FEELINGS.map((f) => (
           <FeelingButton key={f.id} feeling={f} selected={mine?.id === f.id} saving={saving === f.id} onPress={() => choose(f)} />
@@ -105,47 +109,55 @@ export default function Feelings() {
         ))}
       </Card>
 
-      <Card>
-        <Heading>This week</Heading>
-        <Row style={{ gap: 0 }}>
-          <View style={{ width: 92 }} />
-          {days.map((d) => (
-            // Today keeps its short day name (so it fits on one line), in bold green.
-            <Text
-              key={d}
-              numberOfLines={1}
-              accessibilityLabel={d === today ? 'Today' : weekdayShort(d)}
-              style={[
-                styles.hint,
-                { flex: 1, textAlign: 'center' },
-                d === today && { fontWeight: '800', color: colors.primary },
-              ]}
-            >
-              {weekdayShort(d)}
-            </Text>
-          ))}
-        </Row>
-        {family.map((m) => (
-          <Row key={m.uid} style={{ gap: 0, minHeight: 40 }}>
-            <Text style={[styles.body, { width: 92, fontWeight: '600' }]} numberOfLines={1}>
-              {m.uid === me.uid ? 'You' : nameOf(m)}
-            </Text>
-            {days.map((d) => {
-              const f = feelingById(week.data.find((log) => log.uid === m.uid && log.date === d)?.feeling);
-              return (
-                <Text
-                  key={d}
-                  style={{ flex: 1, textAlign: 'center', fontSize: f ? 24 : font.body, color: colors.border }}
-                  accessibilityLabel={`${weekdayShort(d)}: ${f ? f.label : 'nothing shared'}`}
-                >
-                  {f ? f.emoji : '·'}
-                </Text>
-              );
-            })}
-          </Row>
-        ))}
-      </Card>
+      <FeelingsJournal />
     </Screen>
+  );
+}
+
+/** Optional journal note for today's feeling, like a diary line. */
+function NoteBox({ savedNote, onSave }: { savedNote: string; onSave: (note: string) => Promise<void> }) {
+  const [note, setNote] = useState(savedNote);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const changed = note.trim() !== savedNote.trim();
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      await onSave(note);
+      setSaved(true);
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text style={styles.label}>Add a note (optional)</Text>
+      <TextInput
+        value={note}
+        onChangeText={(t) => {
+          setNote(t);
+          setSaved(false);
+        }}
+        placeholder="e.g. Masakit ang ulo ko. / Nag-lunch kami ni Mama."
+        placeholderTextColor={colors.textMuted}
+        multiline
+        maxLength={MAX_FEELING_NOTE}
+        accessibilityLabel="Note for today's feeling"
+        style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
+      />
+      <ErrorText>{error}</ErrorText>
+      {changed ? (
+        <Button title="Save note" icon="create-outline" variant="secondary" onPress={save} loading={busy} />
+      ) : saved || savedNote ? (
+        <Text style={styles.hint}>Note saved in your feelings journal. Your family can read it.</Text>
+      ) : null}
+    </View>
   );
 }
 
