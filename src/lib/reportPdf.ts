@@ -21,22 +21,22 @@ function esc(text: string): string {
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
 
 const STYLE = `
-  @page { size: A4; margin: 18mm 16mm; }
+  @page { size: A4; margin: 14mm 14mm; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, Roboto, 'Segoe UI', Arial, sans-serif; color: #1B2A22; font-size: 12pt; margin: 0; }
+  body { font-family: -apple-system, Roboto, 'Segoe UI', Arial, sans-serif; color: #1B2A22; font-size: 11pt; margin: 0; }
   .page { page-break-after: always; }
   .page:last-child { page-break-after: auto; }
-  header { border-bottom: 3px solid ${GREEN}; padding-bottom: 8px; margin-bottom: 16px; }
+  header { border-bottom: 3px solid ${GREEN}; padding-bottom: 6px; margin-bottom: 12px; }
   .brand { color: ${GREEN}; font-weight: 800; font-size: 11pt; letter-spacing: .5px; }
   h1 { font-size: 22pt; margin: 4px 0 2px; }
-  h2 { font-size: 14pt; margin: 20px 0 8px; color: ${GREEN}; }
+  h2 { font-size: 13pt; margin: 14px 0 6px; color: ${GREEN}; }
   .sub { color: ${MUTED}; font-size: 11pt; }
   .tiles { display: flex; gap: 10px; flex-wrap: wrap; }
   .tile { flex: 1 1 22%; background: ${GREEN_SOFT}; border-radius: 10px; padding: 10px 12px; }
   .tile .v { font-size: 20pt; font-weight: 800; }
   .tile .l { color: ${MUTED}; font-size: 10pt; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #D5E2DA; font-size: 11pt; vertical-align: top; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #D5E2DA; font-size: 11pt; vertical-align: top; }
   th { color: ${MUTED}; font-weight: 600; font-size: 10pt; }
   .num { text-align: right; }
   .bar { height: 8px; background: ${GREEN_SOFT}; border-radius: 4px; overflow: hidden; }
@@ -44,10 +44,10 @@ const STYLE = `
   .chips span { display: inline-block; background: ${GREEN_SOFT}; border-radius: 14px; padding: 3px 10px; margin: 0 6px 6px 0; }
   .cal { table-layout: fixed; }
   .cal th { text-align: center; }
-  .cal td { text-align: center; height: 44px; border: 1px solid #E3ECE6; font-size: 9pt; color: ${MUTED}; }
-  .cal td .e { display: block; font-size: 16pt; line-height: 1.2; }
+  .cal td { text-align: center; height: 36px; border: 1px solid #E3ECE6; font-size: 9pt; color: ${MUTED}; }
+  .cal td .e { display: block; font-size: 14pt; line-height: 1.15; }
   .note { color: ${MUTED}; }
-  footer { margin-top: 24px; color: ${MUTED}; font-size: 9pt; }
+  footer { page-break-inside: avoid; break-inside: avoid; margin-top: 16px; color: ${MUTED}; font-size: 9pt; }
 `;
 
 function head(title: string, subtitle: string): string {
@@ -138,7 +138,7 @@ function familyPage(r: FamilyReport, circleName: string, smsCount: number): stri
     .join('');
   const weeks = r.weeks.map((w) => `<tr><td>Days ${esc(w.label)}</td><td class="num">${w.checkedIn} of ${w.expected}</td><td class="num"><b>${pct(w.rate)}</b></td></tr>`).join('');
   return `<section class="page">
-    ${head(`${circleName} family report`, monthLabel(r.month))}
+    ${head(familyTitle(circleName), monthLabel(r.month))}
     <div class="tiles">
       ${tile(pct(r.rate), 'Family check-in rate')}
       ${tile(r.checkIns, 'Check-ins')}
@@ -167,6 +167,11 @@ function familyPage(r: FamilyReport, circleName: string, smsCount: number): stri
   </section>`;
 }
 
+/** "Faner Family" → "Faner Family report"; "Santos" → "Santos family report". */
+function familyTitle(circleName: string): string {
+  return /family\s*$/i.test(circleName.trim()) ? `${circleName.trim()} report` : `${circleName.trim()} family report`;
+}
+
 function html(body: string): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/><style>${STYLE}</style></head><body>${body}</body></html>`;
 }
@@ -176,7 +181,7 @@ function fileName(parts: string[]): string {
 }
 
 async function sharePdf(htmlText: string, name: string, title: string) {
-  const { uri } = await Print.printToFileAsync({ html: htmlText });
+  const { uri } = await Print.printToFileAsync({ html: htmlText, width: 595, height: 842 });
   // Give the file a readable name, e.g. "KumustaCheck-Report-Lola-2026-12.pdf".
   const dest = new File(Paths.cache, name);
   if (dest.exists) dest.delete();
@@ -198,5 +203,6 @@ export async function shareMemberReportPdf(report: FamilyReport, member: MemberR
 /** The whole family's report: a summary page, then one page per member. */
 export async function shareFamilyReportPdf(report: FamilyReport, circleName: string, smsCount: number) {
   const pages = [familyPage(report, circleName, smsCount), ...report.members.map((m) => memberPage(report.month, m, circleName))];
-  await sharePdf(html(pages.join('')), fileName(['KumustaCheck', 'Family-Report', circleName, report.month]), `${circleName} family report`);
+  const title = familyTitle(circleName);
+  await sharePdf(html(pages.join('')), fileName(['KumustaCheck', title, report.month]), title);
 }
