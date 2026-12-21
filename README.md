@@ -21,10 +21,12 @@ cp .env.example .env.local   # optional: Google Maps key, see below
 
 ## Features
 
-Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (☰ menu → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
+Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (☰ menu → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and m
+ember limits are enforced in the app **and** in the Firestore security rules.
 
 | Feature | Plan |
 |---|---|
+| Opening video: tapping the app shows a plain green screen (no logo), then a 4-second KumustaCheck video (muted, plays once, full width at 90% of the screen height). It is skipped if it can't start within 5 s, and never runs longer than 5 s | All |
 | Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
 | Nickname ("Lola", "Kuya Ben"), set in My profile: shown to the family, in the Home greeting and used for @mentions | All |
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
@@ -71,7 +73,8 @@ src/app/              Screens (Expo Router: every file is a route)
   sos, notifications, routines, calendar, event, compose, post/[id], history,
   pulse, reports, safe-arrival, place, share-location, status,
   location-schedules, voice-check-in, support
-src/components/       Shared UI (dashboard, family map, splash, Back button, form fields,
+src/components/       Shared UI (dashboard, family map, SplashVideo (opening video),
+                      Splash (loading screen after sign-in), Back button, form fields,
                       header bell and ☰ menu, mention picker, FeelingsJournal)
 src/context/          SessionContext: signed-in user, circle and members (live)
 src/lib/              Firebase and data access (api.ts)
@@ -83,7 +86,8 @@ src/lib/              Firebase and data access (api.ts)
                       reports.ts: monthly report data; reportPdf.ts: PDF export
                       maps.ts, placeName.ts, memberStatus.ts, otaUpdates.ts, plans.ts, ...
 plugins/              Config plugin for the Android build (Kotlin metadata fix)
-assets/images/        KumustaCheck logo, icon and monochrome icon
+assets/images/        KumustaCheck logo, icon, monochrome icon, splash-blank.png (empty native splash)
+assets/videos/        KumustaCheck_Splash_4s.mp4 (opening video, 1080×1920, no sound)
 firestore.rules       Security rules: membership, plan locks, member limits, nicknames,
                       feelings and notes (circles/{id}/feelings/{date}_{uid}) and mentions
 ```
@@ -157,7 +161,9 @@ npx eas-cli@latest update --branch preview --environment preview -m "What change
 ```
 
 - `runtimeVersion` follows the app version (`policy: appVersion`). JavaScript-only changes can go out as an update.
-- The current app version is **1.1.0** (added `expo-print` and `expo-sharing` for PDF reports). Updates published now reach only 1.1.0 builds; phones on 1.0.0 need the new APK.
+- The current app version is **1.2.0** (added `expo-video` for the opening video; 1.1.0 added `expo-print` and `expo-sharing` for PDF reports). Updates published now reach only 1.2.0 builds; phones on an older version need the new APK.
+- The native splash (Android's own launch screen) is plain green: `expo-splash-screen` uses the transparent `splash-blank.png` on `#2E7D32`, and the app keeps it up until the video's first frame is ready. Changing it needs a new build.
+- Publishing over a slow connection: `--platform android` uploads only the Android bundle (there is no iOS build).
 - **Native changes** (a new native package, a permission, a plugin, the Maps key) need a version bump in `app.json` and a new build. Never send an update that relies on native code the installed build doesn't have.
 
 ## Checks
