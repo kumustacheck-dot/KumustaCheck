@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -10,22 +10,29 @@ const VIDEO = require('../../assets/videos/KumustaCheck_Splash_4s.mp4');
 /** Same green as the video and the native splash, so there is no flash between them. */
 export const SPLASH_GREEN = '#2E7D32';
 
-/** Show the video slightly smaller than full-screen "cover", so less of it is cropped. */
-const VIDEO_SCALE = 0.9;
 /**
- * Fills the space around the scaled-down video. The video's own background is a
- * green with darker edges (sampled: top #28722d, middle #2f7e33, bottom #226627),
- * so the gap blends in instead of showing a frame.
+ * Zoom out a little: the video is shown at 90% of the screen height (but never
+ * narrower than the screen), so less of its sides is cropped. It stays full
+ * width, so the only edges are its own soft top and bottom.
  */
-const EDGE_GRADIENT = 'linear-gradient(180deg, #28722d 0%, #2f7e33 50%, #226627 100%)';
+const VIDEO_HEIGHT_SHARE = 0.9;
+const VIDEO_ASPECT = 16 / 9;
+/**
+ * Fills the thin bands above and below the video. The video's background is a
+ * green that darkens towards its top (#28722d) and bottom (#226627) edges, so
+ * the bands match them instead of showing a frame.
+ */
+const EDGE_GRADIENT = 'linear-gradient(180deg, #28722d 0%, #28722d 8%, #2c7930 50%, #226627 92%, #226627 100%)';
 
-/** Never keep anyone waiting on the intro longer than this, even if the video stalls. */
-const MAX_INTRO_MS = 5000;
+/** If the video can't start within this long, skip it. */
+const MAX_LOAD_MS = 5000;
+/** Once it starts, never keep anyone longer than this (the video is 4 s). */
+const MAX_PLAY_MS = 5000;
 
 /**
  * The opening screen: the 4-second KumustaCheck video, played once, muted,
- * filling the screen. Calls onFinish when the video ends, fails to load, or
- * after MAX_INTRO_MS at most. If the app is still loading after that (e.g.
+ * nearly filling the screen. Calls onFinish when the video ends, fails to
+ * load, can't start within MAX_LOAD_MS, or MAX_PLAY_MS after it starts. If the app is still loading after that (e.g.
  * restoring the sign-in on a slow connection), the last frame stays up with a
  * small spinner.
  */
@@ -41,7 +48,12 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
     p.loop = false;
   });
 
+  const { width, height } = useWindowDimensions();
+  const videoHeight = Math.min(height, Math.max(width * VIDEO_ASPECT, height * VIDEO_HEIGHT_SHARE));
+
   useEffect(() => {
+    let playTimer: ReturnType<typeof setTimeout> | undefined;
+    let started = false;
     const finish = () => {
       if (done.current) return;
       done.current = true;
@@ -49,26 +61,27 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
       onFinishRef.current();
     };
     // Hand over from the native splash only once the first frame can show.
-    const status = player.addListener('statusChange', ({ status: s }) => {
-      if (s === 'readyToPlay') {
-        SplashScreen.hideAsync().catch(() => {});
-        player.play();
-      } else if (s === 'error') {
-        finish();
-      }
-    });
-    const ended = player.addListener('playToEnd', finish);
-    const timer = setTimeout(finish, MAX_INTRO_MS);
-    if (player.status === 'readyToPlay') {
+    const start = () => {
+      if (started || done.current) return;
+      started = true;
+      clearTimeout(loadTimer);
       SplashScreen.hideAsync().catch(() => {});
       player.play();
-    } else if (player.status === 'error') {
-      finish();
-    }
+      playTimer = setTimeout(finish, MAX_PLAY_MS);
+    };
+    const status = player.addListener('statusChange', ({ status: s }) => {
+      if (s === 'readyToPlay') start();
+      else if (s === 'error') finish();
+    });
+    const ended = player.addListener('playToEnd', finish);
+    const loadTimer = setTimeout(finish, MAX_LOAD_MS);
+    if (player.status === 'readyToPlay') start();
+    else if (player.status === 'error') finish();
     return () => {
       status.remove();
       ended.remove();
-      clearTimeout(timer);
+      clearTimeout(loadTimer);
+      clearTimeout(playTimer);
       SplashScreen.hideAsync().catch(() => {});
     };
   }, [player]);
@@ -84,12 +97,11 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
         player={player}
         style={{
           position: 'absolute',
-          top: 0,
-          right: 0,
-          bottom: 0,
+          top: (height - videoHeight) / 2,
           left: 0,
+          right: 0,
+          height: videoHeight,
           backgroundColor: SPLASH_GREEN,
-          transform: [{ scale: VIDEO_SCALE }],
         }}
         contentFit="cover"
         nativeControls={false}
