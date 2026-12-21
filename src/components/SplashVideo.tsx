@@ -18,11 +18,12 @@ export const SPLASH_GREEN = '#2E7D32';
 const VIDEO_HEIGHT_SHARE = 0.9;
 const VIDEO_ASPECT = 16 / 9;
 /**
- * Fills the thin bands above and below the video. The video's background is a
- * green that darkens towards its top (#28722d) and bottom (#226627) edges, so
- * the bands match them instead of showing a frame.
+ * Fill the thin bands above and below the video with the colours of the video's
+ * own top and bottom rows (sampled from the video: darker at the sides, lighter
+ * in the middle), so the bands blend in instead of showing a frame.
  */
-const EDGE_GRADIENT = 'linear-gradient(180deg, #28722d 0%, #28722d 8%, #2c7930 50%, #226627 92%, #226627 100%)';
+const TOP_BAND = 'linear-gradient(90deg, #23692a 0%, #276e2c 50%, #23692a 100%)';
+const BOTTOM_BAND = 'linear-gradient(90deg, #1d5e20 0%, #216526 50%, #1d5e20 100%)';
 
 /** If the video can't start within this long, skip it. */
 const MAX_LOAD_MS = 5000;
@@ -50,6 +51,7 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
 
   const { width, height } = useWindowDimensions();
   const videoHeight = Math.min(height, Math.max(width * VIDEO_ASPECT, height * VIDEO_HEIGHT_SHARE));
+  const band = (height - videoHeight) / 2;
 
   useEffect(() => {
     let playTimer: ReturnType<typeof setTimeout> | undefined;
@@ -88,16 +90,18 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
 
   return (
     <View
-      style={{ flex: 1, backgroundColor: SPLASH_GREEN, backgroundImage: EDGE_GRADIENT }}
+      style={{ flex: 1, backgroundColor: SPLASH_GREEN }}
       accessible
       accessibilityLabel="KumustaCheck is starting"
     >
       <StatusBar style="light" />
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: band + 2, backgroundColor: '#256b2b', backgroundImage: TOP_BAND }} />
+      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: band + 2, backgroundColor: '#1f6223', backgroundImage: BOTTOM_BAND }} />
       <VideoView
         player={player}
         style={{
           position: 'absolute',
-          top: (height - videoHeight) / 2,
+          top: band,
           left: 0,
           right: 0,
           height: videoHeight,
