@@ -21,8 +21,7 @@ cp .env.example .env.local   # optional: Google Maps key, see below
 
 ## Features
 
-Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (☰ menu → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and m
-ember limits are enforced in the app **and** in the Firestore security rules.
+Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. On *Choose a Plan* (☰ menu → Choose a Plan) any member can switch the family's plan, or start the simulated 30-day Family Plus trial, and the change applies immediately. Locks and member limits are enforced in the app **and** in the Firestore security rules.
 
 | Feature | Plan |
 |---|---|
