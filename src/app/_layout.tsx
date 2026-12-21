@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '../context/SessionContext';
 import { BackButton, backToOnboardingStart } from '../components/BackButton';
 import { Splash } from '../components/Splash';
+import { SplashVideo } from '../components/SplashVideo';
 import { setUpNotificationChannels } from '../lib/notifications';
 import { configureGoogleSignIn } from '../lib/googleSignIn';
 import { useOtaUpdates } from '../lib/otaUpdates';
@@ -15,9 +17,8 @@ import '../lib/sweep';
 import { colors, font } from '../lib/theme';
 
 configureGoogleSignIn();
-
-/** Keep the splash up at least this long at launch, so the logo doesn't just flash. */
-const MIN_SPLASH_MS = 1200;
+// Keep the native (green) splash up until the intro video's first frame is ready.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   useOtaUpdates();
@@ -41,16 +42,27 @@ function RootNavigator() {
   const inCircle = signedIn && circle != null && me != null;
   useNotificationTaps(inCircle);
 
-  const [splashTimeUp, setSplashTimeUp] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setSplashTimeUp(true), MIN_SPLASH_MS);
-    return () => clearTimeout(t);
-  }, []);
+  // The intro video plays once per launch. It stays up until it has finished
+  // (or been skipped) AND the app knows where to go; after that, a later wait
+  // (checking the circle after signing in) uses the small loading screen.
+  const [introDone, setIntroDone] = useState(false);
+  const [launched, setLaunched] = useState(false);
+  const busy = initializing || circleLoading;
+  // Latch once: React allows this state update during render (no effect needed).
+  if (!launched && introDone && !busy) setLaunched(true);
 
   // At launch: restore the Firebase session. After sign-in: check whether the
   // user already belongs to a family circle (users/{uid}.circleId, then the
   // circle and their member record). The guards below route on the result.
-  if (!splashTimeUp || initializing) return <Splash />;
+  if (!launched) {
+    return (
+      <SplashVideo
+        finished={introDone}
+        onFinish={() => setIntroDone(true)}
+        label={circleLoading ? 'Getting your family circle ready…' : undefined}
+      />
+    );
+  }
   if (circleLoading) return <Splash label="Getting your family circle ready…" />;
 
   return (
