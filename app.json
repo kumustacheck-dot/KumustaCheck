@@ -15,7 +15,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/kumustacheck-icon.png",
     "splash": {
-      "image": "./assets/images/kumustacheck-logo.png",
+      "image": "./assets/images/splash-blank.png",
       "resizeMode": "contain",
       "backgroundColor": "#2E7D32"
     },
@@ -58,7 +58,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/kumustacheck-logo.png",
+          "image": "./assets/images/splash-blank.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#2E7D32"

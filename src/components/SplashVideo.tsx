@@ -10,6 +10,15 @@ const VIDEO = require('../../assets/videos/KumustaCheck_Splash_4s.mp4');
 /** Same green as the video and the native splash, so there is no flash between them. */
 export const SPLASH_GREEN = '#2E7D32';
 
+/** Show the video slightly smaller than full-screen "cover", so less of it is cropped. */
+const VIDEO_SCALE = 0.9;
+/**
+ * Fills the space around the scaled-down video. The video's own background is a
+ * green with darker edges (sampled: top #28722d, middle #2f7e33, bottom #226627),
+ * so the gap blends in instead of showing a frame.
+ */
+const EDGE_GRADIENT = 'linear-gradient(180deg, #28722d 0%, #2f7e33 50%, #226627 100%)';
+
 /** Never keep anyone waiting on the intro longer than this, even if the video stalls. */
 const MAX_INTRO_MS = 5000;
 
@@ -65,11 +74,23 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
   }, [player]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: SPLASH_GREEN }} accessible accessibilityLabel="KumustaCheck is starting">
+    <View
+      style={{ flex: 1, backgroundColor: SPLASH_GREEN, backgroundImage: EDGE_GRADIENT }}
+      accessible
+      accessibilityLabel="KumustaCheck is starting"
+    >
       <StatusBar style="light" />
       <VideoView
         player={player}
-        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: SPLASH_GREEN }}
+        style={{
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          backgroundColor: SPLASH_GREEN,
+          transform: [{ scale: VIDEO_SCALE }],
+        }}
         contentFit="cover"
         nativeControls={false}
         surfaceType="textureView"
