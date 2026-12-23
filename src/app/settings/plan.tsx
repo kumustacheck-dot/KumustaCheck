@@ -9,6 +9,7 @@ import { friendlyError } from '../../lib/errors';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS, type PlanId } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
 import { fs } from '../../lib/textSize';
+import { t } from '../../lib/i18n';
 
 /**
  * Screen 10: Choose a Plan. PILOT MODE: there is no payment gateway. Tapping a
@@ -33,7 +34,7 @@ export default function Plans() {
     try {
       await setPlan(circle, me, id, trial);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setNotice(trial ? `Family Plus trial started: ${TRIAL_DAYS} days free (pilot mode).` : `Switched to ${PLANS[id].name} (pilot mode).`);
+      setNotice(trial ? t("Family Plus trial started: {0} days free (pilot mode).", [TRIAL_DAYS]) : t("Switched to {0} (pilot mode).", [PLANS[id].name]));
     } catch (e) {
       setError(friendlyError(e));
     } finally {
@@ -46,10 +47,10 @@ export default function Plans() {
       <View style={{ backgroundColor: colors.warningSoft, padding: space.md, borderRadius: radius.md, gap: 4 }}>
         <Row style={{ gap: space.sm }}>
           <Ionicons name="flask-outline" size={20} color={colors.warning} />
-          <Text style={{ fontSize: font.body, color: colors.warning, fontWeight: '800' }}>Pilot mode</Text>
+          <Text style={{ fontSize: font.body, color: colors.warning, fontWeight: '800' }}>{t("Pilot mode")}</Text>
         </Row>
         <Text style={{ fontSize: font.small, color: colors.text }}>
-          No payment is taken. Tap any plan to switch your family instantly and try its features.
+          {t("No payment is taken. Tap any plan to switch your family instantly and try its features.")}
         </Text>
       </View>
       {notice ? (
@@ -71,7 +72,7 @@ export default function Plans() {
             disabled={current || tooSmall || busy != null}
             accessibilityRole="button"
             accessibilityState={{ selected: current, disabled: tooSmall }}
-            accessibilityLabel={`${plan.name}, ${plan.monthlyPricePhp === 0 ? 'free' : `${plan.monthlyPricePhp} pesos a month`}, up to ${plan.maxMembers} members. ${plan.highlights.join(', ')}. ${current ? 'Current plan' : tooSmall ? 'Too many members for this plan' : 'Tap to switch'}`}
+            accessibilityLabel={t("{0}, {1}, up to {2} members. {3}. {4}", [plan.name, plan.monthlyPricePhp === 0 ? 'free' : `${plan.monthlyPricePhp} pesos a month`, plan.maxMembers, plan.highlights.join(', '), current ? 'Current plan' : tooSmall ? 'Too many members for this plan' : 'Tap to switch'])}
             style={({ pressed }) => [
               styles.card,
               { gap: space.xs, opacity: pressed ? 0.85 : 1 },
@@ -83,20 +84,20 @@ export default function Plans() {
               <Text style={[styles.body, { fontWeight: '800' }]}>{plan.name}</Text>
               {current ? (
                 <Text style={{ color: colors.primary, fontWeight: '800', fontSize: fs(12) }}>
-                  {onTrial && id === 'plus' ? `TRIAL · ${trialDaysLeft} DAYS LEFT` : 'CURRENT PLAN'}
+                  {onTrial && id === 'plus' ? t("TRIAL · {0} DAYS LEFT", [trialDaysLeft]) : t("CURRENT PLAN")}
                 </Text>
               ) : featured ? (
                 <View style={{ backgroundColor: colors.primary, borderRadius: radius.round, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: fs(12) }}>{TRIAL_DAYS} DAYS FREE</Text>
+                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: fs(12) }}>{TRIAL_DAYS} {t("DAYS FREE")}</Text>
                 </View>
               ) : busy === id ? (
-                <Text style={styles.hint}>Switching…</Text>
+                <Text style={styles.hint}>{t("Switching…")}</Text>
               ) : null}
             </Row>
             <Text style={{ color: colors.primary }}>
               <Text style={{ fontSize: font.title, fontWeight: '800' }}>₱{plan.monthlyPricePhp}</Text>
               {plan.monthlyPricePhp > 0 && <Text style={{ fontSize: font.body, fontWeight: '700' }}>/mo</Text>}
-              <Text style={{ fontSize: font.small, color: colors.textMuted }}>  up to {plan.maxMembers} members</Text>
+              <Text style={{ fontSize: font.small, color: colors.textMuted }}>  {t("up to")}{' '}{plan.maxMembers} members</Text>
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {plan.highlights.map((h) => (
@@ -108,7 +109,7 @@ export default function Plans() {
             </View>
             {tooSmall && (
               <Text style={{ fontSize: font.small, color: colors.call }}>
-                Your circle has {members.length} members. This plan allows {plan.maxMembers}.
+                {t("Your circle has")}{' '}{members.length} {t("members. This plan allows")}{' '}{plan.maxMembers}.
               </Text>
             )}
           </Pressable>
@@ -116,14 +117,13 @@ export default function Plans() {
       })}
 
       <Button
-        title={onTrial ? `Family Plus trial: ${trialDaysLeft} days left` : `Start ${TRIAL_DAYS}-Day Free Trial (Pilot Mode)`}
+        title={onTrial ? t("Family Plus trial: {0} days left", [trialDaysLeft]) : t("Start {0}-Day Free Trial (Pilot Mode)", [TRIAL_DAYS])}
         onPress={() => switchTo('plus', true)}
         loading={busy === 'trial'}
         disabled={busy != null || onTrial || members.length > PLANS.plus.maxMembers}
       />
       <Text style={{ fontSize: font.small, color: colors.textMuted, textAlign: 'center', marginBottom: space.md }}>
-        After launch, plans will be billed monthly through Google Play or the App Store after the trial. Cancel anytime;
-        you keep the Free plan. During the pilot, nothing is billed.
+        {t("After launch, plans will be billed monthly through Google Play or the App Store after the trial. Cancel anytime; you keep the Free plan. During the pilot, nothing is billed.")}
       </Text>
     </Screen>
   );

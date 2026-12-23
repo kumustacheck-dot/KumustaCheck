@@ -1,4 +1,5 @@
 import { Alert, Linking } from 'react-native';
+import { t } from './i18n';
 
 /** Accepts 09171234567, 9171234567, +639171234567 or other +country numbers. */
 export function toE164(input: string): string {
@@ -26,10 +27,10 @@ export function formatPhone(e164: string | null | undefined): string {
 /** Opens the phone dialer for a family member. */
 export function callMember(member: { displayName: string; phoneNumber?: string | null }) {
   if (!member.phoneNumber) {
-    Alert.alert('No mobile number', `${member.displayName} hasn't added a mobile number yet.`);
+    Alert.alert(t("No mobile number"), t("{0} hasn't added a mobile number yet.", [member.displayName]));
     return;
   }
   Linking.openURL(`tel:${member.phoneNumber}`).catch(() =>
-    Alert.alert('Cannot place call', `Please call ${member.displayName} at ${formatPhone(member.phoneNumber)}.`),
+    Alert.alert(t("Cannot place call"), t("Please call {0} at {1}.", [member.displayName, formatPhone(member.phoneNumber)])),
   );
 }

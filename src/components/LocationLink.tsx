@@ -5,6 +5,7 @@ import { mapsUrl } from '../lib/dates';
 import { usePlaceName } from '../lib/placeName';
 import { colors, radius, space } from '../lib/theme';
 import type { GeoPoint } from '../lib/types';
+import { t } from '../lib/i18n';
 
 /**
  * A shared location as a readable place ("Malate, Manila") that opens in the
@@ -16,7 +17,7 @@ export function LocationLink({ point, title, who }: { point: GeoPoint; title: st
     <Pressable
       onPress={() => Linking.openURL(mapsUrl(point.latitude, point.longitude))}
       accessibilityRole="link"
-      accessibilityLabel={`${who ? `${who}'s location` : title}${place ? `: ${place}` : ''}. Open in Maps`}
+      accessibilityLabel={t("{0}{1}. Open in Maps", [who ? `${who}'s location` : title, place ? `: ${place}` : ''])}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -30,7 +31,7 @@ export function LocationLink({ point, title, who }: { point: GeoPoint; title: st
       <Ionicons name="location" size={26} color={colors.primaryDark} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>{place ?? title}</Text>
-        <Text style={styles.hint}>{place ? `${title} · Open in Maps` : 'Tap to open in Maps'}</Text>
+        <Text style={styles.hint}>{place ? t("{0} · Open in Maps", [title]) : t("Tap to open in Maps")}</Text>
       </View>
       <Ionicons name="open-outline" size={20} color={colors.primaryDark} />
     </Pressable>

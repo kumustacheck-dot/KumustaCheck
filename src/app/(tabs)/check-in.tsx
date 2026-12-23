@@ -15,6 +15,7 @@ import { MISSED_GRACE_MINUTES, checkInStatus } from '../../lib/status';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { CheckIn } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { t } from '../../lib/i18n';
 
 export default function CheckInScreen() {
   const { circle, me } = useCircle();
@@ -53,15 +54,15 @@ export default function CheckInScreen() {
     const date = localDate(d, me.timezone);
     const c = byDate.get(date);
     const at = c?.at?.toDate();
-    const label = i === 0 ? 'Today' : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const label = i === 0 ? t("Today") : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
     if (at) {
       const onTime = at.getHours() * 60 + at.getMinutes() <= dueMinutes;
-      return { date, label, time: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), result: onTime ? 'On time' : 'Late', color: onTime ? colors.primary : colors.warning };
+      return { date, label, time: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), result: onTime ? t("On time") : t("Late"), color: onTime ? colors.primary : colors.warning };
     }
     if (i === 0 && status !== 'missed') {
-      return { date, label, time: formatTime(me.checkInTime), result: status === 'late' ? 'Due now' : 'Upcoming', color: colors.textMuted };
+      return { date, label, time: formatTime(me.checkInTime), result: status === 'late' ? t("Due now") : t("Upcoming"), color: colors.textMuted };
     }
-    return { date, label, time: 'Not checked in', result: 'Missed · family notified', color: colors.call };
+    return { date, label, time: t("Not checked in"), result: t("Missed · family notified"), color: colors.call };
   });
 
   const size = 200;
@@ -69,7 +70,7 @@ export default function CheckInScreen() {
   return (
     <Screen contentStyle={{ gap: space.lg }}>
       <Body muted style={{ textAlign: 'center' }}>
-        {done ? 'Salamat! Your family knows you are safe today.' : 'One tap tells your family you are safe today.'}
+        {done ? t("Salamat! Your family knows you are safe today.") : t("One tap tells your family you are safe today.")}
       </Body>
 
       <View style={{ alignItems: 'center' }}>
@@ -87,7 +88,7 @@ export default function CheckInScreen() {
             onPress={onPress}
             disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel={done ? 'Checked in. Tap to check in again' : "I'm Okay. Tap to check in"}
+            accessibilityLabel={done ? t("Checked in. Tap to check in again") : t("I'm Okay. Tap to check in")}
             style={({ pressed }) => ({
               width: size,
               height: size,
@@ -103,8 +104,8 @@ export default function CheckInScreen() {
             })}
           >
             <Ionicons name={done ? 'checkmark' : 'heart-outline'} size={44} color={colors.white} />
-            <Text style={{ color: colors.white, fontSize: font.huge, fontWeight: '800' }}>{done ? 'Okay na!' : "I'm Okay"}</Text>
-            <Text style={{ color: colors.white, fontSize: font.small }}>{done ? 'Checked in today' : 'Tap to check in'}</Text>
+            <Text style={{ color: colors.white, fontSize: font.huge, fontWeight: '800' }}>{done ? t("Okay na!") : t("I'm Okay")}</Text>
+            <Text style={{ color: colors.white, fontSize: font.small }}>{done ? t("Checked in today") : t("Tap to check in")}</Text>
           </Pressable>
         </View>
       </View>
@@ -115,7 +116,7 @@ export default function CheckInScreen() {
           guard('voiceCheckIn', () => router.push('/voice-check-in'))
         }
         accessibilityRole="button"
-        accessibilityLabel="Check in by voice. Family Plus feature"
+        accessibilityLabel={t("Check in by voice. Family Plus feature")}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -130,33 +131,33 @@ export default function CheckInScreen() {
         })}
       >
         <Ionicons name="mic-outline" size={22} color={colors.primary} />
-        <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.body }}>Check in by voice</Text>
+        <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.body }}>{t("Check in by voice")}</Text>
         <PlanBadge plan="plus" />
       </Pressable>
 
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[styles.hint, { fontWeight: '700', letterSpacing: 0.5 }]}>MY SCHEDULE</Text>
-            <Text style={[styles.body, { fontWeight: '700' }]}>Every day at {formatTime(me.checkInTime)}</Text>
-            <Text style={styles.hint}>If I miss it, my family circle is notified</Text>
+            <Text style={[styles.hint, { fontWeight: '700', letterSpacing: 0.5 }]}>{t("MY SCHEDULE")}</Text>
+            <Text style={[styles.body, { fontWeight: '700' }]}>{t("Every day at")}{' '}{formatTime(me.checkInTime)}</Text>
+            <Text style={styles.hint}>{t("If I miss it, my family circle is notified")}</Text>
           </View>
           <Pressable
             onPress={() => router.push('/settings/check-in-time')}
             accessibilityRole="button"
-            accessibilityLabel="Change check-in time"
+            accessibilityLabel={t("Change check-in time")}
             style={{ backgroundColor: colors.primarySoft, borderRadius: radius.round, paddingHorizontal: space.md, minHeight: 40, justifyContent: 'center' }}
           >
-            <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: font.small }}>Change</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '700', fontSize: font.small }}>{t("Change")}</Text>
           </Pressable>
         </Row>
       </Card>
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.heading}>Check-in history</Text>
+          <Text style={styles.heading}>{t("Check-in history")}</Text>
           <Pressable onPress={() => router.push('/history')} accessibilityRole="link" hitSlop={10}>
-            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small, textDecorationLine: 'underline' }}>View all</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small, textDecorationLine: 'underline' }}>{t("View all")}</Text>
           </Pressable>
         </Row>
         {rows.map((r) => (

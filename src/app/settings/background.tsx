@@ -8,6 +8,7 @@ import { Body, Button, Card, Row, Screen, styles, type IconName } from '../../co
 import { relativeTime } from '../../lib/dates';
 import { readLocal, writeLocal } from '../../lib/localStore';
 import { colors, font, radius, space } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 type Check = 'ok' | 'problem' | 'unknown';
 
@@ -47,48 +48,47 @@ export default function BackgroundGuide() {
   return (
     <Screen>
       <Body>
-        To save battery, some phones stop apps when the screen is off. Then KumustaCheck can't check on your family or
-        warn you in time. These steps take about a minute.
+        {t("To save battery, some phones stop apps when the screen is off. Then KumustaCheck can't check on your family or warn you in time. These steps take about a minute.")}
       </Body>
 
       <Card>
-        <Text style={styles.heading}>On this phone</Text>
+        <Text style={styles.heading}>{t("On this phone")}</Text>
         <StatusLine
           state={notif}
-          okText="Notifications are allowed"
-          problemText="Notifications are turned off"
-          action={notif === 'problem' ? { label: 'Allow notifications', onPress: allowNotifications } : undefined}
+          okText={t("Notifications are allowed")}
+          problemText={t("Notifications are turned off")}
+          action={notif === 'problem' ? { label: t("Allow notifications"), onPress: allowNotifications } : undefined}
         />
-        <StatusLine state={background} okText="Background checks are allowed" problemText="Background checks are blocked" />
+        <StatusLine state={background} okText={t("Background checks are allowed")} problemText={t("Background checks are blocked")} />
         <Text style={styles.hint}>
           {local.lastBackgroundCheckAt
-            ? `Last background check: ${relativeTime(new Date(local.lastBackgroundCheckAt))}`
-            : 'No background check yet. It runs about every 15 minutes while the app is closed.'}
+            ? t("Last background check: {0}", [relativeTime(new Date(local.lastBackgroundCheckAt))])
+            : t("No background check yet. It runs about every 15 minutes while the app is closed.")}
         </Text>
       </Card>
 
       <Card>
-        <Text style={styles.heading}>1. Battery: let it run</Text>
-        <Step icon="settings-outline" text='Tap "Open KumustaCheck settings" below.' />
-        <Step icon="battery-charging-outline" text={'Tap Battery, then choose "Unrestricted" or "Don\'t optimize". On some phones it is "Allow background activity": turn it on.'} />
-        <Button title="Open KumustaCheck settings" icon="open-outline" variant="secondary" onPress={() => Linking.openSettings()} />
+        <Text style={styles.heading}>{t("1. Battery: let it run")}</Text>
+        <Step icon="settings-outline" text={t("Tap \"Open KumustaCheck settings\" below.")} />
+        <Step icon="battery-charging-outline" text={t("Tap Battery, then choose \"Unrestricted\" or \"Don't optimize\". On some phones it is \"Allow background activity\": turn it on.")} />
+        <Button title={t("Open KumustaCheck settings")} icon="open-outline" variant="secondary" onPress={() => Linking.openSettings()} />
       </Card>
 
       <Card>
-        <Text style={styles.heading}>2. Tecno, Infinix and itel phones</Text>
-        <Step icon="rocket-outline" text='Open the "Phone Master" app (or Settings → Battery). Find "App launch" or "Auto-start".' />
-        <Step icon="toggle-outline" text="Find KumustaCheck and turn on Auto-launch, Secondary launch and Run in background." />
-        <Text style={styles.hint}>Other brands (Xiaomi, Oppo, Vivo, Realme) have a similar "Auto-start" setting.</Text>
+        <Text style={styles.heading}>{t("2. Tecno, Infinix and itel phones")}</Text>
+        <Step icon="rocket-outline" text={t("Open the \"Phone Master\" app (or Settings → Battery). Find \"App launch\" or \"Auto-start\".")} />
+        <Step icon="toggle-outline" text={t("Find KumustaCheck and turn on Auto-launch, Secondary launch and Run in background.")} />
+        <Text style={styles.hint}>{t("Other brands (Xiaomi, Oppo, Vivo, Realme) have a similar \"Auto-start\" setting.")}</Text>
       </Card>
 
       <Card>
-        <Text style={styles.heading}>3. Keep it in recent apps</Text>
-        <Step icon="lock-closed-outline" text="Open your recent apps. On the KumustaCheck card, tap the lock (or swipe it down) so it stays open." />
-        <Step icon="hand-left-outline" text={"Don't swipe KumustaCheck away. Closing it that way can stop alerts."} />
+        <Text style={styles.heading}>{t("3. Keep it in recent apps")}</Text>
+        <Step icon="lock-closed-outline" text={t("Open your recent apps. On the KumustaCheck card, tap the lock (or swipe it down) so it stays open.")} />
+        <Step icon="hand-left-outline" text={t("Don't swipe KumustaCheck away. Closing it that way can stop alerts.")} />
       </Card>
 
-      <Button title="I've done this" icon="checkmark-circle-outline" onPress={done} />
-      {local.batteryGuideDone && <Body muted>You did this before. Come back here any time alerts seem late.</Body>}
+      <Button title={t("I've done this")} icon="checkmark-circle-outline" onPress={done} />
+      {local.batteryGuideDone && <Body muted>{t("You did this before. Come back here any time alerts seem late.")}</Body>}
     </Screen>
   );
 }
@@ -122,7 +122,7 @@ function StatusLine({
       <Row style={{ gap: space.sm }}>
         <Ionicons name={state === 'unknown' ? 'help-circle-outline' : ok ? 'checkmark-circle' : 'alert-circle'} size={24} color={color} />
         <Text style={{ flex: 1, fontSize: font.body, fontWeight: '700', color }}>
-          {state === 'unknown' ? 'Checking…' : ok ? okText : problemText}
+          {state === 'unknown' ? t("Checking…") : ok ? okText : problemText}
         </Text>
       </Row>
       {action && (

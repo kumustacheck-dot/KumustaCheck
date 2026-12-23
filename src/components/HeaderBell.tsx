@@ -6,6 +6,7 @@ import { useSession } from '../context/SessionContext';
 import { db } from '../lib/firebase';
 import { colors } from '../lib/theme';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { t } from '../lib/i18n';
 
 export function useUnreadCount(): number {
   const { user } = useSession();
@@ -22,7 +23,7 @@ export function HeaderMenu() {
     <Pressable
       onPress={() => router.push('/more')}
       accessibilityRole="button"
-      accessibilityLabel="More: profile, family and settings"
+      accessibilityLabel={t("More: profile, family and settings")}
       hitSlop={12}
       style={{ padding: 6 }}
     >
@@ -48,7 +49,7 @@ export function HeaderBell() {
     <Pressable
       onPress={() => router.push('/notifications')}
       accessibilityRole="button"
-      accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+      accessibilityLabel={unread > 0 ? t("Notifications, {0} unread", [unread]) : t("Notifications")}
       hitSlop={12}
       style={{ padding: 6 }}
     >

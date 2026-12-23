@@ -13,6 +13,7 @@ import { db } from '../../lib/firebase';
 import { colors, font, radius, space } from '../../lib/theme';
 import { MOMENT_TYPES, type Post } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { t } from '../../lib/i18n';
 
 type Filter = 'all' | 'moments';
 
@@ -38,9 +39,9 @@ export default function Feed() {
         ListHeaderComponent={
           <View style={{ gap: space.md }}>
             <Row style={{ gap: space.sm }}>
-              <FilterChip label="All updates" selected={filter === 'all'} onPress={() => setFilter('all')} />
+              <FilterChip label={t("All updates")} selected={filter === 'all'} onPress={() => setFilter('all')} />
               <FilterChip
-                label="Kumusta Moments"
+                label={t("Kumusta Moments")}
                 badge
                 selected={filter === 'moments'}
                 onPress={() => guard('kumustaMoments', () => setFilter('moments'))}
@@ -62,13 +63,13 @@ export default function Feed() {
               <Pressable
                 onPress={() => compose('text')}
                 accessibilityRole="button"
-                accessibilityLabel="Share a quick update"
+                accessibilityLabel={t("Share a quick update")}
                 style={{ flex: 1, justifyContent: 'center', minHeight: 56 }}
               >
-                <Text style={{ fontSize: font.body, color: colors.textMuted }}>Share a quick update...</Text>
+                <Text style={{ fontSize: font.body, color: colors.textMuted }}>{t("Share a quick update...")}</Text>
               </Pressable>
-              <ComposerIcon icon="image-outline" label="Share a photo" onPress={() => guard('kumustaMoments', () => compose('photo'))} />
-              <ComposerIcon icon="mic-outline" label="Record a voice message" onPress={() => guard('kumustaMoments', () => compose('voice'))} />
+              <ComposerIcon icon="image-outline" label={t("Share a photo")} onPress={() => guard('kumustaMoments', () => compose('photo'))} />
+              <ComposerIcon icon="mic-outline" label={t("Record a voice message")} onPress={() => guard('kumustaMoments', () => compose('voice'))} />
             </Row>
           </View>
         }
@@ -77,8 +78,8 @@ export default function Feed() {
             post={item}
             myUid={me.uid}
             canReact={canReact}
-            onHeart={(h) => setHeart(circle.id, item.id, me.uid, h).catch((e) => Alert.alert('Could not react', friendlyError(e)))}
-            onDelete={() => deletePostWithMedia(circle.id, item).catch((e) => Alert.alert('Could not delete', friendlyError(e)))}
+            onHeart={(h) => setHeart(circle.id, item.id, me.uid, h).catch((e) => Alert.alert(t("Could not react"), friendlyError(e)))}
+            onDelete={() => deletePostWithMedia(circle.id, item).catch((e) => Alert.alert(t("Could not delete"), friendlyError(e)))}
           />
         )}
         ListEmptyComponent={
@@ -87,11 +88,11 @@ export default function Feed() {
           ) : (
             <EmptyState
               icon={filter === 'all' ? 'chatbubbles-outline' : 'images-outline'}
-              title={filter === 'all' ? 'No updates yet' : 'No Kumusta Moments yet'}
+              title={filter === 'all' ? t("No updates yet") : t("No Kumusta Moments yet")}
               body={
                 filter === 'all'
-                  ? 'Share a short update with your family, like "Nakauwi na ako" or "Nag-lunch na kami".'
-                  : 'Share a photo or a voice message with your family.'
+                  ? t("Share a short update with your family, like \"Nakauwi na ako\" or \"Nag-lunch na kami\".")
+                  : t("Share a photo or a voice message with your family.")
               }
             />
           )

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { BackButton } from '../../components/BackButton';
 import { colors, font } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 export default function AuthLayout() {
   return (
@@ -18,9 +19,9 @@ export default function AuthLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="sign-up" options={{ title: 'Create account' }} />
-      <Stack.Screen name="phone" options={{ title: 'Sign in with phone' }} />
-      <Stack.Screen name="forgot-password" options={{ title: 'Reset password' }} />
+      <Stack.Screen name="sign-up" options={{ title: t("Create account") }} />
+      <Stack.Screen name="phone" options={{ title: t("Sign in with phone") }} />
+      <Stack.Screen name="forgot-password" options={{ title: t("Reset password") }} />
     </Stack>
   );
 }

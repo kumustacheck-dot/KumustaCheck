@@ -16,6 +16,7 @@ import { registerBackgroundSweep, runSweep } from '../../lib/sweep';
 import type { CalendarEvent, Routine } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
 import { colors, font } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 function icon(name: IconName, activeName: IconName) {
   return function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
@@ -37,7 +38,7 @@ function CheckInTabButton({ onPress, accessibilityState, 'aria-selected': ariaSe
       <Pressable
         onPress={(e) => onPress?.(e)}
         accessibilityRole="button"
-        accessibilityLabel="Daily check-in"
+        accessibilityLabel={t("Daily check-in")}
         accessibilityState={{ selected: focused }}
         style={({ pressed }) => ({
           top: -18,
@@ -134,20 +135,20 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home-outline', 'home') }} />
+      <Tabs.Screen name="index" options={{ title: t("Home"), headerShown: false, tabBarIcon: icon('home-outline', 'home') }} />
       <Tabs.Screen
         name="feed"
-        options={{ title: 'Updates', headerTitle: 'Family Updates', tabBarIcon: icon('newspaper-outline', 'newspaper') }}
+        options={{ title: t("Updates"), headerTitle: t("Family Updates"), tabBarIcon: icon('newspaper-outline', 'newspaper') }}
       />
       <Tabs.Screen
         name="check-in"
         options={{
-          title: 'Daily Check-In',
+          title: t("Daily Check-In"),
           tabBarLabel: () => null,
           tabBarButton: (props) => <CheckInTabButton {...props} />,
           headerRight: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Pressable onPress={() => router.push('/history')} accessibilityRole="button" accessibilityLabel="Check-in history" hitSlop={12} style={{ padding: 6 }}>
+              <Pressable onPress={() => router.push('/history')} accessibilityRole="button" accessibilityLabel={t("Check-in history")} hitSlop={12} style={{ padding: 6 }}>
                 <Ionicons name="time-outline" size={26} color={colors.text} />
               </Pressable>
               <HeaderMenu />
@@ -157,9 +158,9 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="feelings"
-        options={{ title: 'Feelings', headerTitle: 'Emotion Tracker', tabBarIcon: icon('happy-outline', 'happy') }}
+        options={{ title: t("Feelings"), headerTitle: t("Emotion Tracker"), tabBarIcon: icon('happy-outline', 'happy') }}
       />
-      <Tabs.Screen name="location" options={{ title: 'Location', tabBarIcon: icon('location-outline', 'location') }} />
+      <Tabs.Screen name="location" options={{ title: t("Location"), tabBarIcon: icon('location-outline', 'location') }} />
     </Tabs>
   );
 }

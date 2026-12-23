@@ -12,10 +12,11 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { FeelingLog } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 type View3 = 'week' | 'month' | 'year';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = [t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun")];
 
 /** A YYYY-MM-DD date at noon UTC, so formatting never slips a day. */
 function asDate(ymd: string): Date {
@@ -103,15 +104,15 @@ export function FeelingsJournal() {
   return (
     <Card style={{ gap: space.md }}>
       <View style={{ gap: 2 }}>
-        <Text style={styles.heading}>Feelings journal</Text>
-        <Text style={styles.hint}>See how {isMe ? 'you' : nameOf(person)} felt each day. Tap a day to read the note.</Text>
+        <Text style={styles.heading}>{t("Feelings journal")}</Text>
+        <Text style={styles.hint}>{t("See how")}{' '}{isMe ? 'you' : nameOf(person)} {t("felt each day. Tap a day to read the note.")}</Text>
       </View>
 
       {/* Whose journal */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {people.map((m) => {
           const sel = m.uid === person.uid;
-          const name = m.uid === me.uid ? 'You' : nameOf(m);
+          const name = m.uid === me.uid ? t("You") : nameOf(m);
           return (
             <Pressable
               key={m.uid}
@@ -121,7 +122,7 @@ export function FeelingsJournal() {
               }}
               accessibilityRole="radio"
               accessibilityState={{ selected: sel }}
-              accessibilityLabel={`${name}'s journal`}
+              accessibilityLabel={t("{0}'s journal", [name])}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -162,7 +163,7 @@ export function FeelingsJournal() {
               }}
             >
               <Text style={{ fontSize: font.body, fontWeight: '700', color: sel ? colors.white : colors.primaryDark }}>
-                {v === 'week' ? 'Week' : v === 'month' ? 'Month' : 'Year'}
+                {v === 'week' ? t("Week") : v === 'month' ? t("Month") : t("Year")}
               </Text>
             </Pressable>
           );
@@ -171,9 +172,9 @@ export function FeelingsJournal() {
 
       {/* Period and arrows */}
       <Row style={{ justifyContent: 'space-between' }}>
-        <ArrowButton icon="chevron-back" label="Earlier" onPress={() => move(-1)} />
+        <ArrowButton icon="chevron-back" label={t("Earlier")} onPress={() => move(-1)} />
         <Text style={[styles.body, { fontWeight: '800', flex: 1, textAlign: 'center' }]}>{title}</Text>
-        <ArrowButton icon="chevron-forward" label="Later" onPress={() => move(1)} disabled={!canGoNext} />
+        <ArrowButton icon="chevron-forward" label={t("Later")} onPress={() => move(1)} disabled={!canGoNext} />
       </Row>
 
       {view === 'week' && (
@@ -264,7 +265,7 @@ function WeekRow({ date, log, isToday, future }: { date: string; log?: FeelingLo
         alignItems: 'flex-start',
       }}
       accessible
-      accessibilityLabel={`${fmt(date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${f ? f.label : 'nothing shared'}${log?.note ? `. Note: ${log.note}` : ''}`}
+      accessibilityLabel={`${fmt(date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${f ? f.label : t("nothing shared")}${log?.note ? t(". Note: {0}", [log.note]) : ''}`}
     >
       <View style={{ width: 52, alignItems: 'center' }}>
         <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.textMuted }}>{fmt(date, { weekday: 'short' })}</Text>
@@ -280,7 +281,7 @@ function WeekRow({ date, log, isToday, future }: { date: string; log?: FeelingLo
             {log?.note ? <Text style={styles.body}>“{log.note}”</Text> : null}
           </>
         ) : (
-          <Text style={styles.hint}>{future ? '' : 'Nothing shared'}</Text>
+          <Text style={styles.hint}>{future ? '' : t("Nothing shared")}</Text>
         )}
       </View>
     </Row>
@@ -334,7 +335,7 @@ function MonthCalendar({
                 disabled={future}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel }}
-                accessibilityLabel={`${fmt(d, { month: 'long', day: 'numeric' })}: ${f ? f.label : 'nothing shared'}`}
+                accessibilityLabel={`${fmt(d, { month: 'long', day: 'numeric' })}: ${f ? f.label : t("nothing shared")}`}
                 style={{
                   flex: 1,
                   height: 58,
@@ -357,7 +358,7 @@ function MonthCalendar({
           })}
         </Row>
       ))}
-      <Text style={styles.hint}>A small green dot means there's a note.</Text>
+      <Text style={styles.hint}>{t("A small green dot means there's a note.")}</Text>
     </View>
   );
 }
@@ -378,13 +379,13 @@ function DayDetail({ date, log }: { date: string; log?: FeelingLog }) {
               <Text style={[styles.body, { fontWeight: '800' }]}>
                 {f.label} · {f.tagalog}
               </Text>
-              {timeOf(log) ? <Text style={styles.hint}>Shared at {timeOf(log)}</Text> : null}
+              {timeOf(log) ? <Text style={styles.hint}>{t("Shared at")}{' '}{timeOf(log)}</Text> : null}
             </View>
           </Row>
-          <Text style={styles.body}>{log.note ? `“${log.note}”` : 'No note for this day.'}</Text>
+          <Text style={styles.body}>{log.note ? `“${log.note}”` : t("No note for this day.")}</Text>
         </>
       ) : (
-        <Text style={styles.body}>Nothing shared this day.</Text>
+        <Text style={styles.body}>{t("Nothing shared this day.")}</Text>
       )}
     </View>
   );
@@ -415,7 +416,7 @@ function YearGrid({
             onPress={() => onOpenMonth(month)}
             disabled={future}
             accessibilityRole="button"
-            accessibilityLabel={`${fmt(`${month}-01`, { month: 'long' })}: ${top ? `mostly ${top.feeling.label}, ${monthLogs.length} days shared` : 'nothing shared'}`}
+            accessibilityLabel={`${fmt(`${month}-01`, { month: 'long' })}: ${top ? t("mostly {0}, {1} days shared", [top.feeling.label, monthLogs.length]) : t("nothing shared")}`}
             style={{
               flexBasis: '30%',
               flexGrow: 1,
@@ -434,7 +435,7 @@ function YearGrid({
             <Text style={{ fontSize: font.small, fontWeight: '800', color: colors.text }}>{fmt(`${month}-01`, { month: 'short' })}</Text>
             <Text style={{ fontSize: fs(30), lineHeight: fs(38) }}>{top ? top.feeling.emoji : '·'}</Text>
             <Text style={{ fontSize: fs(13), color: colors.textMuted }}>
-              {monthLogs.length ? `${monthLogs.length} day${monthLogs.length === 1 ? '' : 's'}` : ' '}
+              {monthLogs.length ? t("{0} day{1}", [monthLogs.length, monthLogs.length === 1 ? '' : 's']) : ' '}
             </Text>
           </Pressable>
         );
@@ -455,12 +456,12 @@ function Summary({
   loading: boolean;
 }) {
   if (loading) return null;
-  if (!total) return <Text style={styles.hint}>No feelings shared this {period}.</Text>;
+  if (!total) return <Text style={styles.hint}>{t("No feelings shared this")}{' '}{period}.</Text>;
   const top = counts[0];
   return (
     <View style={{ gap: space.sm }}>
       <Text style={styles.body}>
-        Most often this {period}:{' '}
+        {t("Most often this")}{' '}{period}:{' '}
         <Text style={{ fontWeight: '800' }}>
           {top.feeling.emoji} {top.feeling.label}
         </Text>{' '}
@@ -472,7 +473,7 @@ function Summary({
             key={feeling.id}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, minHeight: 36, borderRadius: radius.round, backgroundColor: feeling.bg }}
             accessible
-            accessibilityLabel={`${feeling.label}: ${count} days`}
+            accessibilityLabel={t("{0}: {1} days", [feeling.label, count])}
           >
             <Text style={{ fontSize: fs(18) }}>{feeling.emoji}</Text>
             <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>× {count}</Text>

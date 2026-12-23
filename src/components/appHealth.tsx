@@ -7,6 +7,7 @@ import { fetchNewerApk, type LatestApk } from '../lib/latestVersion';
 import { readLocal, writeLocal, type LocalState } from '../lib/localStore';
 import { colors, font, radius, space } from '../lib/theme';
 import { Row, styles } from './ui';
+import { t } from '../lib/i18n';
 
 /**
  * "A new version is available" banner for Home. Phones on an older APK stop
@@ -36,18 +37,18 @@ export function UpdateBanner() {
       <Row style={{ alignItems: 'flex-start' }}>
         <Ionicons name="cloud-download-outline" size={28} color={colors.primaryDark} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.body, { fontWeight: '800', color: colors.primaryDark }]}>New version {latest.version} is ready</Text>
-          <Text style={styles.hint}>{latest.notes || 'Download it to keep getting the newest features and fixes.'}</Text>
+          <Text style={[styles.body, { fontWeight: '800', color: colors.primaryDark }]}>{t("New version")}{' '}{latest.version} {t("is ready")}</Text>
+          <Text style={styles.hint}>{latest.notes || t("Download it to keep getting the newest features and fixes.")}</Text>
         </View>
       </Row>
       <Row style={{ gap: space.sm }}>
         <Pressable
           onPress={() => Linking.openURL(latest.url)}
           accessibilityRole="button"
-          accessibilityLabel={`Download version ${latest.version}`}
+          accessibilityLabel={t("Download version {0}", [latest.version])}
           style={{ flex: 1, minHeight: 48, borderRadius: radius.round, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.white, fontWeight: '800', fontSize: font.body }}>Download</Text>
+          <Text style={{ color: colors.white, fontWeight: '800', fontSize: font.body }}>{t("Download")}</Text>
         </Pressable>
         <Pressable
           onPress={() => {
@@ -57,7 +58,7 @@ export function UpdateBanner() {
           accessibilityRole="button"
           style={{ minHeight: 48, paddingHorizontal: space.lg, borderRadius: radius.round, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: font.body }}>Later</Text>
+          <Text style={{ color: colors.text, fontWeight: '700', fontSize: font.body }}>{t("Later")}</Text>
         </Pressable>
       </Row>
     </View>
@@ -94,21 +95,21 @@ export function AlertsStatus() {
       <Pressable
         onPress={open}
         accessibilityRole="button"
-        accessibilityLabel="Make sure alerts reach you. Tap to see how."
+        accessibilityLabel={t("Make sure alerts reach you. Tap to see how.")}
         style={{ backgroundColor: colors.warningSoft, borderRadius: radius.lg, padding: space.md, borderWidth: 1, borderColor: '#F0D9A8' }}
       >
         <Row style={{ alignItems: 'flex-start' }}>
           <Ionicons name="battery-charging-outline" size={28} color={colors.warning} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.body, { fontWeight: '800' }]}>
-              {backgroundStale ? 'Alerts may be paused on this phone' : 'Make sure alerts reach you'}
+              {backgroundStale ? t("Alerts may be paused on this phone") : t("Make sure alerts reach you")}
             </Text>
             <Text style={styles.hint}>
               {backgroundStale
-                ? `The phone hasn't let KumustaCheck check in the background since ${relativeTime(new Date(bg!))}. Tap to fix it.`
-                : 'Let KumustaCheck run in the background so missed check-ins and SOS alerts are never late. Takes 1 minute.'}
+                ? t("The phone hasn't let KumustaCheck check in the background since {0}. Tap to fix it.", [relativeTime(new Date(bg!))])
+                : t("Let KumustaCheck run in the background so missed check-ins and SOS alerts are never late. Takes 1 minute.")}
             </Text>
-            <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: font.body, marginTop: 2 }}>Show me how ›</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: font.body, marginTop: 2 }}>{t("Show me how ›")}</Text>
           </View>
         </Row>
       </Pressable>
@@ -116,12 +117,12 @@ export function AlertsStatus() {
   }
 
   return (
-    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Alerts are on.${lastCheck ? ` Checked ${relativeTime(lastCheck)}.` : ''}`}>
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={t("Alerts are on.{0}", [lastCheck ? ` Checked ${relativeTime(lastCheck)}.` : ''])}>
       <Row style={{ gap: space.sm, paddingHorizontal: space.xs }}>
         <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
         <Text style={[styles.hint, { flex: 1 }]}>
-          <Text style={{ color: colors.primary, fontWeight: '800' }}>Alerts are on</Text>
-          {lastCheck ? ` · checked ${relativeTime(lastCheck).replace('Just now', 'just now')}` : ''}
+          <Text style={{ color: colors.primary, fontWeight: '800' }}>{t("Alerts are on")}</Text>
+          {lastCheck ? t(" · checked {0}", [relativeTime(lastCheck).replace('Just now', 'just now')]) : ''}
         </Text>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Row>

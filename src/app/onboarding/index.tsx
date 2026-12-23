@@ -6,6 +6,7 @@ import { BackButton, useBackHandler } from '../../components/BackButton';
 import { Body, Button, Screen, Title, styles, type IconName } from '../../components/ui';
 import { useSession } from '../../context/SessionContext';
 import { colors, radius, space } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 /** The first screen after sign-in for someone not yet in a family circle. */
 export default function Onboarding() {
@@ -15,9 +16,9 @@ export default function Onboarding() {
   // The screen before this one is Sign-In, so going back means signing out.
   // Ask first, so nobody loses their place by accident.
   const confirmBack = useCallback(() => {
-    Alert.alert('Go back to sign in?', "You'll be signed out. You can sign in again any time.", [
-      { text: 'Stay here', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut().catch(() => {}) },
+    Alert.alert(t("Go back to sign in?"), t("You'll be signed out. You can sign in again any time."), [
+      { text: t("Stay here"), style: 'cancel' },
+      { text: t("Sign out"), style: 'destructive', onPress: () => signOut().catch(() => {}) },
     ]);
     return true; // handled: don't close the app
   }, [signOut]);
@@ -26,28 +27,27 @@ export default function Onboarding() {
   return (
     <Screen>
       <Stack.Screen options={{ headerLeft: () => <BackButton onPress={confirmBack} /> }} />
-      <Title>{firstName ? `Kumusta, ${firstName}! 👋` : 'Kumusta! 👋'}</Title>
+      <Title>{firstName ? t("Kumusta, {0}! 👋", [firstName]) : t("Kumusta! 👋")}</Title>
       <Body muted>
-        Each day you'll tap one big "I'm Okay" button. If you forget, your family circle gets a gentle alert so someone
-        can check on you. Let's set up your family circle.
+        {t("Each day you'll tap one big \"I'm Okay\" button. If you forget, your family circle gets a gentle alert so someone can check on you. Let's set up your family circle.")}
       </Body>
 
       <Choice
         icon="people"
-        title="Create a Family Circle"
-        body="You're the first in your family here. You'll get a code to invite them."
+        title={t("Create a Family Circle")}
+        body={t("You're the first in your family here. You'll get a code to invite them.")}
         href="/onboarding/create"
         primary
       />
       <Choice
         icon="key"
-        title="Join via Invitation Code"
-        body="A family member already set up KumustaCheck and gave you a 6-character code."
+        title={t("Join via Invitation Code")}
+        body={t("A family member already set up KumustaCheck and gave you a 6-character code.")}
         href="/onboarding/join"
       />
 
       <View style={{ flex: 1 }} />
-      <Button title="Sign out" variant="ghost" onPress={confirmBack} />
+      <Button title={t("Sign out")} variant="ghost" onPress={confirmBack} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Date helpers. Check-in days are counted in each member's own time zone,
 // matching the logic in src/lib/sweep.ts.
 
@@ -51,8 +52,8 @@ export function toHHmm(date: Date): string {
 export function relativeTime(date: Date | null | undefined): string {
   if (!date) return '';
   const diffMin = Math.round((Date.now() - date.getTime()) / 60000);
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin} min ago`;
+  if (diffMin < 1) return t("Just now");
+  if (diffMin < 60) return t("{0} min ago", [diffMin]);
   const now = new Date();
   const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   if (date.toDateString() === now.toDateString()) return time;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Image, Text, View } from 'react-native';
 import { colors, font, space } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 const LOGO = require('../../assets/images/kumustacheck-logo.png');
 /**
@@ -27,7 +28,7 @@ export function Logo({ size = 168 }: { size?: number }) {
       }}
       accessible
       accessibilityRole="image"
-      accessibilityLabel="KumustaCheck"
+      accessibilityLabel={t("KumustaCheck")}
     >
       <Image source={LOGO} style={{ width: inner, height: inner }} resizeMode="cover" />
     </View>
@@ -49,7 +50,7 @@ export function Splash({ label }: { label?: string }) {
       <Animated.View style={{ opacity, alignItems: 'center', gap: space.md }}>
         <Logo size={200} />
         <Text style={{ fontSize: font.body, color: colors.textMuted, textAlign: 'center' }}>
-          A daily "I'm Okay" for the whole family.
+          {t("A daily \"I'm Okay\" for the whole family.")}
         </Text>
       </Animated.View>
       <View style={{ position: 'absolute', bottom: 72, alignItems: 'center', gap: space.sm }}>

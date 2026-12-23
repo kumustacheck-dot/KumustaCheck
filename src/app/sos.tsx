@@ -17,6 +17,7 @@ import { formatPhone } from '../lib/phone';
 import { colors, font, radius, space } from '../lib/theme';
 import type { Member, SosAlert } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { t } from '../lib/i18n';
 
 const COUNTDOWN_SECONDS = 5;
 
@@ -45,11 +46,11 @@ function EmergencyFooter() {
     <Card>
       <Row>
         <Ionicons name="shield-outline" size={24} color={colors.danger} />
-        <Text style={[styles.hint, { flex: 1 }]}>KumustaCheck alerts your family. It is not an emergency service.</Text>
+        <Text style={[styles.hint, { flex: 1 }]}>{t("KumustaCheck alerts your family. It is not an emergency service.")}</Text>
         <Pressable
           onPress={() => Linking.openURL('tel:911')}
           accessibilityRole="button"
-          accessibilityLabel="Call 911"
+          accessibilityLabel={t("Call 911")}
           style={({ pressed }) => ({
             backgroundColor: colors.black,
             borderRadius: radius.round,
@@ -59,7 +60,7 @@ function EmergencyFooter() {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Text style={{ color: colors.white, fontWeight: '800', fontSize: font.body }}>Call 911</Text>
+          <Text style={{ color: colors.white, fontWeight: '800', fontSize: font.body }}>{t("Call 911")}</Text>
         </Pressable>
       </Row>
     </Card>
@@ -91,20 +92,20 @@ function ActiveSos({ alert }: { alert: SosAlert }) {
         <Row>
           <Ionicons name={resolved ? 'shield-checkmark' : 'warning'} size={40} color={resolved ? colors.primary : colors.danger} />
           <View style={{ flex: 1 }}>
-            <Heading>{resolved ? 'SOS resolved' : mine ? 'Your family has been alerted' : `${alert.displayName} needs help`}</Heading>
-            <Body muted>Sent {relativeTime(alert.createdAt?.toDate()) || 'just now'}</Body>
+            <Heading>{resolved ? t("SOS resolved") : mine ? t("Your family has been alerted") : t("{0} needs help", [alert.displayName])}</Heading>
+            <Body muted>{t("Sent")}{' '}{relativeTime(alert.createdAt?.toDate()) || t("just now")}</Body>
           </View>
         </Row>
         {resolved ? (
-          <Body>Marked safe by {alert.resolvedBy === me.uid ? 'you' : alert.resolvedByName}.</Body>
+          <Body>{t("Marked safe by")}{' '}{alert.resolvedBy === me.uid ? 'you' : alert.resolvedByName}.</Body>
         ) : mine ? (
-          <Body>Stay where you are if it's safe. Your family has been notified and can see your location.</Body>
+          <Body>{t("Stay where you are if it's safe. Your family has been notified and can see your location.")}</Body>
         ) : (
-          <Body>Please call {alert.displayName} now, or contact someone near them.</Body>
+          <Body>{t("Please call")}{' '}{alert.displayName} {t("now, or contact someone near them.")}</Body>
         )}
         {!resolved && !mine && sender && (
           <View style={{ alignItems: 'flex-start' }}>
-            <CallButton member={sender} label={`Call ${sender.displayName.split(' ')[0]}`} />
+            <CallButton member={sender} label={t("Call {0}", [sender.displayName.split(' ')[0]])} />
           </View>
         )}
       </Card>
@@ -112,16 +113,16 @@ function ActiveSos({ alert }: { alert: SosAlert }) {
       {alert.location && (
         <LocationLink
           point={alert.location}
-          title={mine ? 'My shared location' : `${alert.displayName}'s location`}
+          title={mine ? t("My shared location") : t("{0}'s location", [alert.displayName])}
           who={alert.displayName}
         />
       )}
       <ErrorText>{error}</ErrorText>
       {!resolved && (
-        <Button title={mine ? "I'm safe now" : `${alert.displayName} is safe`} icon="shield-checkmark" onPress={onResolve} loading={busy} />
+        <Button title={mine ? t("I'm safe now") : t("{0} is safe", [alert.displayName])} icon="shield-checkmark" onPress={onResolve} loading={busy} />
       )}
       {!resolved && <EmergencyFooter />}
-      <Button title="Close" variant="ghost" onPress={() => router.back()} />
+      <Button title={t("Close")} variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
 }
@@ -188,7 +189,7 @@ function SendSos({ onSent }: { onSent: (id: string) => void }) {
           <Pressable
             onPress={counting ? undefined : start}
             accessibilityRole="button"
-            accessibilityLabel={counting ? `Sending SOS in ${countdown} seconds` : 'Send SOS'}
+            accessibilityLabel={counting ? t("Sending SOS in {0} seconds", [countdown]) : t("Send SOS")}
             style={({ pressed }) => ({
               width: size,
               height: size,
@@ -205,33 +206,33 @@ function SendSos({ onSent }: { onSent: (id: string) => void }) {
           </Pressable>
         </View>
         <Text style={{ fontSize: font.large, fontWeight: '800', color: '#B71C1C' }}>
-          {counting ? (countdown === 0 ? 'Sending your SOS…' : `Sending in ${countdown}…`) : 'Need help?'}
+          {counting ? (countdown === 0 ? t("Sending your SOS…") : t("Sending in {0}…", [countdown])) : t("Need help?")}
         </Text>
         <Text style={{ fontSize: font.body, color: '#B71C1C', textAlign: 'center' }}>
           {counting
-            ? 'Tap Cancel if this was a mistake.'
-            : 'Tap SOS to alert your trusted contacts with your current location.'}
+            ? t("Tap Cancel if this was a mistake.")
+            : t("Tap SOS to alert your trusted contacts with your current location.")}
         </Text>
-        {counting && countdown! > 0 && <Button title="Cancel" variant="secondary" onPress={cancel} style={{ alignSelf: 'stretch' }} />}
+        {counting && countdown! > 0 && <Button title={t("Cancel")} variant="secondary" onPress={cancel} style={{ alignSelf: 'stretch' }} />}
       </View>
       <ErrorText>{error}</ErrorText>
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.heading}>Will be notified</Text>
+          <Text style={styles.heading}>{t("Will be notified")}</Text>
           <Pressable onPress={() => router.push('/settings/members')} accessibilityRole="link" hitSlop={10}>
-            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small, textDecorationLine: 'underline' }}>Edit</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small, textDecorationLine: 'underline' }}>{t("Edit")}</Text>
           </Pressable>
         </Row>
-        {recipients.length === 0 && <Body muted>No one yet. Invite family members so someone receives your SOS.</Body>}
+        {recipients.length === 0 && <Body muted>{t("No one yet. Invite family members so someone receives your SOS.")}</Body>}
         {recipients.map((m, i) => (
           <Row key={m.uid} style={{ paddingVertical: space.xs }}>
             <MemberAvatar member={m} size={40} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>{m.displayName}</Text>
               <Text style={styles.hint}>
-                {i === 0 ? 'Primary contact' : 'Backup contact'}
-                {m.phoneNumber ? ` · ${formatPhone(m.phoneNumber)}` : ' · no number yet'}
+                {i === 0 ? t("Primary contact") : t("Backup contact")}
+                {m.phoneNumber ? ` · ${formatPhone(m.phoneNumber)}` : t(" · no number yet")}
               </Text>
             </View>
             <CallIconButton member={m} />
@@ -240,7 +241,7 @@ function SendSos({ onSent }: { onSent: (id: string) => void }) {
       </Card>
 
       <EmergencyFooter />
-      {!counting && <Button title="Close" variant="ghost" onPress={() => router.back()} />}
+      {!counting && <Button title={t("Close")} variant="ghost" onPress={() => router.back()} />}
     </Screen>
   );
 }

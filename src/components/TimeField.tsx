@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatTime, parseTime, toHHmm } from '../lib/dates';
 import { colors, font, space } from '../lib/theme';
 import { styles } from './ui';
+import { t } from '../lib/i18n';
 
 /** A large, tappable time field. Value is "HH:mm". */
 export function TimeField({
@@ -34,7 +35,7 @@ export function TimeField({
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${formatTime(value)}. Tap to change.`}
+        accessibilityLabel={t("{0}: {1}. Tap to change.", [label, formatTime(value)])}
         style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
       >
         <Text style={{ fontSize: font.large, fontWeight: '700', color: colors.text }}>{formatTime(value)}</Text>
@@ -52,7 +53,7 @@ export function TimeField({
       )}
       {open && Platform.OS === 'ios' && (
         <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={{ alignSelf: 'flex-end', padding: space.sm }}>
-          <Text style={{ fontSize: font.body, color: colors.primaryDark, fontWeight: '700' }}>Done</Text>
+          <Text style={{ fontSize: font.body, color: colors.primaryDark, fontWeight: '700' }}>{t("Done")}</Text>
         </Pressable>
       )}
     </View>

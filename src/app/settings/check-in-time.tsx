@@ -7,6 +7,7 @@ import { updateMyMember } from '../../lib/api';
 import { deviceTimezone } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { MISSED_GRACE_MINUTES } from '../../lib/status';
+import { t } from '../../lib/i18n';
 
 export default function CheckInTime() {
   const { circle, me } = useCircle();
@@ -28,13 +29,12 @@ export default function CheckInTime() {
 
   return (
     <Screen>
-      <TimeField label="Daily check-in time" value={time} onChange={setTime} />
+      <TimeField label={t("Daily check-in time")} value={time} onChange={setTime} />
       <Body muted>
-        You'll get a reminder at this time each day. If you haven't checked in {MISSED_GRACE_MINUTES} minutes later,
-        your family will be notified so someone can check on you.
+        {t("You'll get a reminder at this time each day. If you haven't checked in")}{' '}{MISSED_GRACE_MINUTES} {t("minutes later, your family will be notified so someone can check on you.")}
       </Body>
       <ErrorText>{error}</ErrorText>
-      <Button title="Save" onPress={save} loading={busy} />
+      <Button title={t("Save")} onPress={save} loading={busy} />
     </Screen>
   );
 }

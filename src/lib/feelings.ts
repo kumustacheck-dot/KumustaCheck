@@ -1,5 +1,6 @@
 import { doc, serverTimestamp, updateDoc, writeBatch } from '@react-native-firebase/firestore';
 import { localDate } from './dates';
+import { isTagalog } from './i18n';
 import { db } from './firebase';
 import { nameOf } from './names';
 import { notify, othersIn } from './notify';
@@ -18,7 +19,7 @@ export interface Feeling {
 }
 
 /** The choices on the Emotion Tracker, in the order they are shown. */
-export const FEELINGS: Feeling[] = [
+const FEELINGS_EN: Feeling[] = [
   { id: 'happy', emoji: '😄', label: 'Happy', tagalog: 'Masaya', concern: false, bg: '#FFF4CC' },
   { id: 'okay', emoji: '😐', label: 'Okay', tagalog: 'Okay lang', concern: false, bg: '#FFF4CC' },
   { id: 'grateful', emoji: '🥰', label: 'Grateful', tagalog: 'Nagpapasalamat', concern: false, bg: '#FDE7EF' },
@@ -28,6 +29,14 @@ export const FEELINGS: Feeling[] = [
   { id: 'angry', emoji: '😠', label: 'Angry', tagalog: 'Galit', concern: true, bg: '#FDE3E1' },
   { id: 'sick', emoji: '🤒', label: 'Sick', tagalog: 'May sakit', concern: true, bg: '#E2F4EC' },
 ];
+
+/**
+ * In Tagalog mode the Tagalog word is the main label and English is the
+ * second line, so every screen that shows "label · tagalog" stays right.
+ */
+export const FEELINGS: Feeling[] = isTagalog
+  ? FEELINGS_EN.map((f) => ({ ...f, label: f.tagalog, tagalog: f.label }))
+  : FEELINGS_EN;
 
 export const FEELING_IDS = FEELINGS.map((f) => f.id);
 

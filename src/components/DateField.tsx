@@ -4,6 +4,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { Ionicons } from '@expo/vector-icons';
 import { colors, font, space } from '../lib/theme';
 import { styles } from './ui';
+import { t } from '../lib/i18n';
 
 export function ymdToDate(ymd: string): Date {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -31,7 +32,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       <Pressable
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${text}. Tap to change.`}
+        accessibilityLabel={t("{0}: {1}. Tap to change.", [label, text])}
         style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
       >
         <Text style={{ fontSize: font.body, fontWeight: '700', color: colors.text }}>{text}</Text>
@@ -40,7 +41,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       {open && <DateTimePicker value={date} mode="date" display={Platform.OS === 'ios' ? 'inline' : 'default'} onChange={onPicked} />}
       {open && Platform.OS === 'ios' && (
         <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={{ alignSelf: 'flex-end', padding: space.sm }}>
-          <Text style={{ fontSize: font.body, color: colors.primaryDark, fontWeight: '700' }}>Done</Text>
+          <Text style={{ fontSize: font.body, color: colors.primaryDark, fontWeight: '700' }}>{t("Done")}</Text>
         </Pressable>
       )}
     </View>

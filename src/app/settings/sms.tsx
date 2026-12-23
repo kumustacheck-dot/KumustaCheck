@@ -17,13 +17,14 @@ import { colors, font, radius, space } from '../../lib/theme';
 import type { SmsMessage } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
 import { fs } from '../../lib/textSize';
+import { t } from '../../lib/i18n';
 
 const KIND_LABEL: Record<SmsMessage['kind'], string> = {
-  missed_checkin: 'Missed check-in',
+  missed_checkin: t("Missed check-in"),
   sos: 'SOS',
-  smart_alert: 'Smart alert',
-  trip: 'Safe Arrival',
-  test: 'Test',
+  smart_alert: t("Smart alert"),
+  trip: t("Safe Arrival"),
+  test: t("Test"),
 };
 
 /** SMS notifications (Family Premium). Pilot mode: texts are simulated and shown in the outbox. */
@@ -43,8 +44,8 @@ export default function SmsSettings() {
       <Screen>
         <LockedFeature
           feature="smsNotifications"
-          title="SMS alerts"
-          description="Missed check-ins, SOS alerts and safe arrivals also come as text messages, for relatives who might not see an app notification."
+          title={t("SMS alerts")}
+          description={t("Missed check-ins, SOS alerts and safe arrivals also come as text messages, for relatives who might not see an app notification.")}
         />
       </Screen>
     );
@@ -56,9 +57,9 @@ export default function SmsSettings() {
     setBusy(true);
     try {
       const sent = await sendTestSms(circle.id, me);
-      Alert.alert(sent ? 'Test SMS sent' : 'No SMS sent', sent ? 'It appears in the outbox below (pilot mode).' : 'Check your mobile number.');
+      Alert.alert(sent ? t("Test SMS sent") : t("No SMS sent"), sent ? t("It appears in the outbox below (pilot mode).") : t("Check your mobile number."));
     } catch (e) {
-      Alert.alert('Could not send test', friendlyError(e));
+      Alert.alert(t("Could not send test"), friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -70,8 +71,8 @@ export default function SmsSettings() {
         <Row style={{ alignItems: 'flex-start' }}>
           <Ionicons name="flask-outline" size={22} color={colors.call} />
           <Text style={[styles.body, { flex: 1 }]}>
-            <Text style={{ fontWeight: '700' }}>Pilot mode: </Text>
-            no real text messages are sent. Each SMS your family would receive is shown in the outbox below.
+            <Text style={{ fontWeight: '700' }}>{t("Pilot mode:")}{' '}</Text>
+            {t("no real text messages are sent. Each SMS your family would receive is shown in the outbox below.")}
           </Text>
         </Row>
       </Card>
@@ -80,51 +81,51 @@ export default function SmsSettings() {
         <Row>
           <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.primary} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.body, { fontWeight: '700' }]}>Text me alerts</Text>
+            <Text style={[styles.body, { fontWeight: '700' }]}>{t("Text me alerts")}</Text>
             <Text style={styles.hint}>
-              {me.phoneNumber ? `To ${formatPhone(me.phoneNumber)}` : 'Add your mobile number in My profile first'}
+              {me.phoneNumber ? t("To {0}", [formatPhone(me.phoneNumber)]) : t("Add your mobile number in My profile first")}
             </Text>
           </View>
           <Switch
             value={smsOn && !!me.phoneNumber}
             disabled={!me.phoneNumber}
-            onValueChange={(v) => updateMyMember(circle.id, me.uid, { smsAlerts: v }).catch((e) => Alert.alert('Could not save', friendlyError(e)))}
+            onValueChange={(v) => updateMyMember(circle.id, me.uid, { smsAlerts: v }).catch((e) => Alert.alert(t("Could not save"), friendlyError(e)))}
             trackColor={{ true: colors.primary, false: colors.border }}
             thumbColor={colors.white}
-            accessibilityLabel="Text me alerts"
+            accessibilityLabel={t("Text me alerts")}
           />
         </Row>
-        {!me.phoneNumber && <Button title="Add my mobile number" variant="secondary" onPress={() => router.push('/settings/profile')} />}
-        <Body muted>Sent for: missed check-ins, SOS, Smart Family Alerts, late trips and safe arrivals.</Body>
-        <Button title="Send me a test SMS" icon="send" variant="secondary" onPress={test} loading={busy} disabled={!smsOn || !me.phoneNumber} />
+        {!me.phoneNumber && <Button title={t("Add my mobile number")} variant="secondary" onPress={() => router.push('/settings/profile')} />}
+        <Body muted>{t("Sent for: missed check-ins, SOS, Smart Family Alerts, late trips and safe arrivals.")}</Body>
+        <Button title={t("Send me a test SMS")} icon="send" variant="secondary" onPress={test} loading={busy} disabled={!smsOn || !me.phoneNumber} />
       </Card>
 
       <Card>
-        <Text style={styles.heading}>Who gets texts</Text>
+        <Text style={styles.heading}>{t("Who gets texts")}</Text>
         {members.map((m) => {
           const on = !!m.phoneNumber && m.smsAlerts !== false;
           return (
             <Row key={m.uid} style={{ paddingVertical: 4 }}>
               <MemberAvatar member={m} size={36} />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.body, { fontWeight: '600' }]}>{m.uid === me.uid ? 'You' : m.displayName}</Text>
-                <Text style={styles.hint}>{m.phoneNumber ? formatPhone(m.phoneNumber) : 'No mobile number'}</Text>
+                <Text style={[styles.body, { fontWeight: '600' }]}>{m.uid === me.uid ? t("You") : m.displayName}</Text>
+                <Text style={styles.hint}>{m.phoneNumber ? formatPhone(m.phoneNumber) : t("No mobile number")}</Text>
               </View>
-              <Text style={{ fontSize: font.small, fontWeight: '700', color: on ? colors.primary : colors.textMuted }}>{on ? 'On' : 'Off'}</Text>
+              <Text style={{ fontSize: font.small, fontWeight: '700', color: on ? colors.primary : colors.textMuted }}>{on ? t("On") : t("Off")}</Text>
             </Row>
           );
         })}
-        <Text style={styles.hint}>SMS this month: {circle.smsCounts?.[month] ?? 0}</Text>
+        <Text style={styles.hint}>{t("SMS this month:")}{' '}{circle.smsCounts?.[month] ?? 0}</Text>
       </Card>
 
-      <Text style={styles.heading}>Simulated SMS outbox</Text>
+      <Text style={styles.heading}>{t("Simulated SMS outbox")}</Text>
       {outbox.data.length === 0 && !outbox.loading && (
-        <EmptyState icon="chatbubbles-outline" title="No texts yet" body="Texts appear here when an alert is sent, or when you send a test." />
+        <EmptyState icon="chatbubbles-outline" title={t("No texts yet")} body={t("Texts appear here when an alert is sent, or when you send a test.")} />
       )}
       {outbox.data.map((sms) => (
         <View key={sms.id} style={{ gap: 4 }}>
           <Text style={styles.hint}>
-            To {sms.toUid === me.uid ? 'you' : sms.toName} · {formatPhone(sms.to)} · {relativeTime(sms.createdAt?.toDate()) || 'just now'}
+            {t("To")}{' '}{sms.toUid === me.uid ? 'you' : sms.toName} · {formatPhone(sms.to)} · {relativeTime(sms.createdAt?.toDate()) || t("just now")}
           </Text>
           <View
             style={{
@@ -139,7 +140,7 @@ export default function SmsSettings() {
             <Text style={styles.body}>{sms.text}</Text>
           </View>
           <Text style={[styles.hint, { fontSize: fs(13) }]}>
-            {KIND_LABEL[sms.kind]} · {sms.status === 'simulated' ? 'Simulated' : sms.status === 'sent' ? 'Sent' : 'Failed'}
+            {KIND_LABEL[sms.kind]} · {sms.status === 'simulated' ? t("Simulated") : sms.status === 'sent' ? t("Sent") : t("Failed")}
           </Text>
         </View>
       ))}

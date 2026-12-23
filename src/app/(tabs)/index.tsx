@@ -18,6 +18,7 @@ import { checkInStatus } from '../../lib/status';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { Routine, SosAlert } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { t } from '../../lib/i18n';
 
 const MARK = require('../../../assets/images/kumustacheck-mark.png');
 /** kumustacheck-mark.png is 322×388. */
@@ -34,7 +35,7 @@ function useMinuteTick() {
 
 function greeting(): string {
   const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return h < 12 ? t("Good morning") : h < 18 ? t("Good afternoon") : t("Good evening");
 }
 
 export default function Home() {
@@ -75,10 +76,10 @@ export default function Home() {
   return (
     <Screen edges={['top', 'left', 'right']}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessible accessibilityRole="header" accessibilityLabel="KumustaCheck">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} accessible accessibilityRole="header" accessibilityLabel={t("KumustaCheck")}>
           {/* White heart-with-dots mark, tinted to the brand green on the light header. */}
           <Image source={MARK} style={{ height: 30, width: 30 * MARK_ASPECT, tintColor: colors.primary }} resizeMode="contain" />
-          <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.primary }}>KumustaCheck</Text>
+          <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.primary }}>{t("KumustaCheck")}</Text>
         </View>
         <HeaderActions />
       </Row>
@@ -87,7 +88,7 @@ export default function Home() {
         <Text style={styles.title}>
           {greeting()}, {me.nickname?.trim() || me.displayName.split(' ')[0]}
         </Text>
-        <Body muted>Kumusta ka today? Let your family know.</Body>
+        <Body muted>{t("Kumusta ka today? Let your family know.")}</Body>
       </View>
 
       <UpdateBanner />
@@ -97,17 +98,17 @@ export default function Home() {
           key={s.id}
           onPress={() => router.push({ pathname: '/sos', params: { id: s.id } })}
           accessibilityRole="button"
-          accessibilityLabel={`SOS from ${s.uid === me.uid ? 'you' : s.displayName}. Tap to see details.`}
+          accessibilityLabel={t("SOS from {0}. Tap to see details.", [s.uid === me.uid ? 'you' : s.displayName])}
           style={{ backgroundColor: colors.danger, borderRadius: radius.lg, padding: space.md, gap: space.xs }}
         >
           <Row>
             <Ionicons name="warning" size={28} color={colors.white} />
             <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800', flex: 1 }}>
-              SOS from {s.uid === me.uid ? 'you' : s.displayName}
+              {t("SOS from")}{' '}{s.uid === me.uid ? 'you' : s.displayName}
             </Text>
           </Row>
           <Text style={{ color: colors.white, fontSize: font.body }}>
-            {relativeTime(s.createdAt?.toDate())} · Tap to see details
+            {relativeTime(s.createdAt?.toDate())} {t("· Tap to see details")}
           </Text>
         </Pressable>
       ))}
@@ -117,7 +118,7 @@ export default function Home() {
         onPress={onCheckIn}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel={checkedIn ? "You're checked in today. Tap to check in again" : "I'm Okay. Tap once to check in for today"}
+        accessibilityLabel={checkedIn ? t("You're checked in today. Tap to check in again") : t("I'm Okay. Tap once to check in for today")}
         style={({ pressed }) => ({
           backgroundColor: checkedIn ? colors.primaryDark : colors.primary,
           borderRadius: radius.lg,
@@ -130,13 +131,13 @@ export default function Home() {
         <Row style={{ gap: space.sm }}>
           <Ionicons name={checkedIn ? 'checkmark-circle-outline' : 'heart-outline'} size={32} color={colors.white} />
           <Text style={{ color: colors.white, fontSize: font.huge, fontWeight: '800' }}>
-            {checkedIn ? 'Okay na!' : "I'm Okay"}
+            {checkedIn ? t("Okay na!") : t("I'm Okay")}
           </Text>
         </Row>
         <Text style={{ color: colors.white, fontSize: font.small }}>
           {checkedIn && me.lastCheckInAt
-            ? `Checked in ${relativeTime(me.lastCheckInAt.toDate())}. Your family knows.`
-            : 'Tap once to check in for today'}
+            ? t("Checked in {0}. Your family knows.", [relativeTime(me.lastCheckInAt.toDate())])
+            : t("Tap once to check in for today")}
         </Text>
       </Pressable>
       <ErrorText>{error}</ErrorText>
@@ -147,9 +148,9 @@ export default function Home() {
             <Ionicons name="time-outline" size={24} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>
-                Next check-in: {checkedIn ? 'Tomorrow' : 'Today'}, {formatTime(me.checkInTime)}
+                {t("Next check-in:")}{' '}{checkedIn ? t("Tomorrow") : t("Today")}, {formatTime(me.checkInTime)}
               </Text>
-              <Text style={styles.hint}>We will remind you when it is due</Text>
+              <Text style={styles.hint}>{t("We will remind you when it is due")}</Text>
             </View>
           </Row>
         </Pressable>
@@ -159,7 +160,7 @@ export default function Home() {
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.heading}>Family today</Text>
+          <Text style={styles.heading}>{t("Family today")}</Text>
           <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
             {safeCount} of {members.length} safe
           </Text>
@@ -171,7 +172,7 @@ export default function Home() {
         {others.length === 0 && (
           <Pressable onPress={() => router.push('/settings/members')} accessibilityRole="button">
             <Body style={{ color: colors.primaryDark, fontWeight: '600' }}>
-              + Invite a family member so you can look out for each other
+              {t("+ Invite a family member so you can look out for each other")}
             </Body>
           </Pressable>
         )}
@@ -181,14 +182,14 @@ export default function Home() {
       <OnTheWayCard />
 
       <Card>
-        <Pressable onPress={() => router.push('/routines')} accessibilityRole="button" accessibilityLabel="Open Routine Checklist">
+        <Pressable onPress={() => router.push('/routines')} accessibilityRole="button" accessibilityLabel={t("Open Routine Checklist")}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Row style={{ gap: space.sm }}>
               <Ionicons name="list" size={22} color={colors.primary} />
-              <Text style={styles.heading}>Today's routines</Text>
+              <Text style={styles.heading}>{t("Today's routines")}</Text>
             </Row>
             <Text style={styles.hint}>
-              {routines.data.length ? `${routinesDone} of ${routines.data.length} done` : 'Add one'}
+              {routines.data.length ? t("{0} of {1} done", [routinesDone, routines.data.length]) : t("Add one")}
             </Text>
           </Row>
         </Pressable>
@@ -226,8 +227,8 @@ export default function Home() {
       <Pressable
         onPress={() => router.push('/sos')}
         accessibilityRole="button"
-        accessibilityLabel="SOS. I need help"
-        accessibilityHint="Opens the One-Tap SOS screen"
+        accessibilityLabel={t("SOS. I need help")}
+        accessibilityHint={t("Opens the One-Tap SOS screen")}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -241,7 +242,7 @@ export default function Home() {
         })}
       >
         <Ionicons name="warning" size={24} color={colors.white} />
-        <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800' }}>SOS – I need help</Text>
+        <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800' }}>{t("SOS – I need help")}</Text>
       </Pressable>
     </Screen>
   );

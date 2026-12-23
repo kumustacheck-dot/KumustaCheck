@@ -5,6 +5,7 @@ import { useSession } from '../context/SessionContext';
 import { saveProfile } from '../lib/api';
 import { DEFAULT_CHECK_IN_TIME } from '../lib/dates';
 import { formatPhone, isValidPhone, toE164 } from '../lib/phone';
+import { t } from '../lib/i18n';
 
 export interface ProfileInput {
   displayName: string;
@@ -24,10 +25,10 @@ export function useProfileForm() {
 
   /** Checks the fields and saves the profile. Returns an error message, or the values. */
   async function submit(): Promise<{ error: string } | { value: ProfileInput }> {
-    if (!user) return { error: 'Please sign in again.' };
-    if (!name.trim()) return { error: 'Please enter your name so your family knows who you are.' };
+    if (!user) return { error: t("Please sign in again.") };
+    if (!name.trim()) return { error: t("Please enter your name so your family knows who you are.") };
     if (!isValidPhone(phone)) {
-      return { error: 'Please enter your mobile number, e.g. 0917 123 4567, so your family can call you.' };
+      return { error: t("Please enter your mobile number, e.g. 0917 123 4567, so your family can call you.") };
     }
     const phoneNumber = toE164(phone);
     await saveProfile(user.uid, { displayName: name.trim(), email: user.email ?? null, phoneNumber });
@@ -36,21 +37,21 @@ export function useProfileForm() {
 
   const fields = (
     <>
-      <Field label="Your name" value={name} onChangeText={setName} placeholder="e.g. Lola Nena" autoComplete="name" />
+      <Field label={t("Your name")} value={name} onChangeText={setName} placeholder={t("e.g. Lola Nena")} autoComplete="name" />
       <Field
-        label="Mobile number"
+        label={t("Mobile number")}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
         autoComplete="tel"
         placeholder="0917 123 4567"
-        hint="So your family can call you from the app."
+        hint={t("So your family can call you from the app.")}
       />
       <TimeField
-        label="Daily check-in time"
+        label={t("Daily check-in time")}
         value={time}
         onChange={setTime}
-        hint="You'll get a reminder at this time. You can change it later."
+        hint={t("You'll get a reminder at this time. You can change it later.")}
       />
     </>
   );

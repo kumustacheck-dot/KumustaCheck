@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { colors, font, space } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 const VIDEO = require('../../assets/videos/KumustaCheck_Splash_4s.mp4');
 
@@ -92,7 +93,7 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
     <View
       style={{ flex: 1, backgroundColor: SPLASH_GREEN }}
       accessible
-      accessibilityLabel="KumustaCheck is starting"
+      accessibilityLabel={t("KumustaCheck is starting")}
     >
       <StatusBar style="light" />
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: band + 2, backgroundColor: '#256b2b', backgroundImage: TOP_BAND }} />

@@ -16,6 +16,7 @@ import { findMentions } from '../../lib/mentions';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { Comment, Post } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { t } from '../../lib/i18n';
 
 function usePost(circleId: string, postId: string) {
   const [state, setState] = useState<{ key: string; post: Post | null } | null>(null);
@@ -46,7 +47,7 @@ export default function PostScreen() {
   const canComment = can('commentsReactions');
 
   if (loading) return <Loading />;
-  if (!post) return <EmptyState icon="trash-outline" title="This post was deleted" />;
+  if (!post) return <EmptyState icon="trash-outline" title={t("This post was deleted")} />;
 
   async function send() {
     if (!text.trim()) return;
@@ -55,7 +56,7 @@ export default function PostScreen() {
       await addComment(circle.id, id, me, text, findMentions(text, members, me.uid));
       setText('');
     } catch (e) {
-      Alert.alert('Could not comment', friendlyError(e));
+      Alert.alert(t("Could not comment"), friendlyError(e));
     } finally {
       setSending(false);
     }
@@ -73,11 +74,11 @@ export default function PostScreen() {
           onOpen={() => {}}
         />
         {!canComment ? (
-          <LockedFeature feature="commentsReactions" title="Comments and reactions" description="Reply to updates and send hearts to your family." />
+          <LockedFeature feature="commentsReactions" title={t("Comments and reactions")} description={t("Reply to updates and send hearts to your family.")} />
         ) : (
           <>
-            <Text style={styles.heading}>Comments</Text>
-            {comments.data.length === 0 && !comments.loading && <Text style={styles.hint}>No comments yet. Be the first!</Text>}
+            <Text style={styles.heading}>{t("Comments")}</Text>
+            {comments.data.length === 0 && !comments.loading && <Text style={styles.hint}>{t("No comments yet. Be the first!")}</Text>}
             {comments.data.map((c) => (
               <Row key={c.id} style={{ alignItems: 'flex-start' }}>
                 <MemberAvatar member={{ uid: c.authorId, displayName: c.authorName }} size={34} />
@@ -92,7 +93,7 @@ export default function PostScreen() {
                   <Pressable
                     onPress={() => deleteComment(circle.id, id, c.id)}
                     accessibilityRole="button"
-                    accessibilityLabel="Delete comment"
+                    accessibilityLabel={t("Delete comment")}
                     hitSlop={10}
                   >
                     <Ionicons name="close" size={18} color={colors.textMuted} />
@@ -104,10 +105,10 @@ export default function PostScreen() {
               <TextInput
                 value={text}
                 onChangeText={setText}
-                placeholder="Write a comment…"
+                placeholder={t("Write a comment…")}
                 placeholderTextColor={colors.textMuted}
                 maxLength={500}
-                accessibilityLabel="Write a comment"
+                accessibilityLabel={t("Write a comment")}
                 style={[styles.input, { flex: 1 }]}
                 onSubmitEditing={send}
                 returnKeyType="send"
@@ -116,7 +117,7 @@ export default function PostScreen() {
                 onPress={send}
                 disabled={sending || !text.trim()}
                 accessibilityRole="button"
-                accessibilityLabel="Send comment"
+                accessibilityLabel={t("Send comment")}
                 style={{
                   width: 52,
                   height: 52,

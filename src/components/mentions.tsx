@@ -4,6 +4,7 @@ import { hasMention, insertMention, removeMention, splitMentions } from '../lib/
 import { nameOf } from '../lib/names';
 import { colors, font, radius, space } from '../lib/theme';
 import type { Member, Mention } from '../lib/types';
+import { t } from '../lib/i18n';
 
 /**
  * "Mention someone": a big chip per family member. Tapping one adds "@Name"
@@ -27,7 +28,7 @@ export function MentionPicker({
   if (others.length === 0) return null;
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={styles.hint}>Mention someone (tap a name):</Text>
+      <Text style={styles.hint}>{t("Mention someone (tap a name):")}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {others.map((m) => {
           const name = nameOf(m);
@@ -40,7 +41,7 @@ export function MentionPicker({
               onPress={toggle}
               accessibilityRole="button"
               accessibilityState={{ selected: added }}
-              accessibilityLabel={added ? `Remove mention of ${name}` : `Mention ${name}`}
+              accessibilityLabel={added ? t("Remove mention of {0}", [name]) : t("Mention {0}", [name])}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',

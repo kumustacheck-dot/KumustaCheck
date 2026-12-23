@@ -2,13 +2,14 @@ import { doc, serverTimestamp, updateDoc } from '@react-native-firebase/firestor
 import { db } from './firebase';
 import { notify, othersIn } from './notify';
 import type { Member, MemberStatus } from './types';
+import { t } from './i18n';
 
 /** A status is shown for this long, then treated as out of date. */
 export const STATUS_MAX_AGE_HOURS = 12;
 
 /** Quick choices on the status sheet (the member's saved places are offered too). */
-export const AT_PRESETS = ['Home', 'School', 'Work', 'Church', 'the market', 'the hospital'];
-export const HEADING_PRESETS = ['Home', 'School', 'Work', "Lola's house", 'the mall'];
+export const AT_PRESETS = [t("Home"), t("School"), t("Work"), t("Church"), t("the market"), t("the hospital")];
+export const HEADING_PRESETS = [t("Home"), t("School"), t("Work"), t("Lola's house"), t("the mall")];
 
 /** The member's status if it is recent enough to show. */
 export function activeStatus(member: Pick<Member, 'status'>, now = Date.now()): MemberStatus | null {
@@ -21,7 +22,7 @@ export function activeStatus(member: Pick<Member, 'status'>, now = Date.now()): 
 /** "At School" / "Heading to Lola's house". */
 export function statusLabel(s: Pick<MemberStatus, 'kind' | 'text'>): string {
   const text = s.text.trim();
-  return s.kind === 'at' ? `At ${text}` : `Heading to ${text}`;
+  return s.kind === 'at' ? t("At {0}", [text]) : t("Heading to {0}", [text]);
 }
 
 /** Sets (or clears, with null) the member's status and tells the rest of the family. */
@@ -34,8 +35,8 @@ export async function setMyStatus(circleId: string, me: Member, status: { kind: 
   try {
     await notify(circleId, await othersIn(circleId, me.uid), {
       type: 'status',
-      title: status.kind === 'at' ? `${me.displayName} is at ${text}` : `${me.displayName} is heading to ${text}`,
-      body: status.kind === 'at' ? 'Tap to see the family.' : "Tap to see the family. You can ask for their location if you're worried.",
+      title: status.kind === 'at' ? t("{0} is at {1}", [me.displayName, text]) : t("{0} is heading to {1}", [me.displayName, text]),
+      body: status.kind === 'at' ? t("Tap to see the family.") : t("Tap to see the family. You can ask for their location if you're worried."),
       url: '/location',
       subjectUid: me.uid,
     });

@@ -14,6 +14,7 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { CalendarEvent } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MILESTONE = { bg: '#FBE3EC', fg: '#B0417A' };
@@ -36,8 +37,8 @@ export default function Calendar() {
       <Screen>
         <LockedFeature
           feature="familyCalendar"
-          title="Family Calendar"
-          description="Share family activities and get reminders for birthdays, anniversaries and other milestones."
+          title={t("Family Calendar")}
+          description={t("Share family activities and get reminders for birthdays, anniversaries and other milestones.")}
         />
       </Screen>
     );
@@ -64,13 +65,13 @@ export default function Calendar() {
     <Screen>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={12} style={{ padding: 6 }}>
+          <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel={t("Previous month")} hitSlop={12} style={{ padding: 6 }}>
             <Ionicons name="chevron-back" size={24} color={colors.text} />
           </Pressable>
           <Text style={styles.heading} accessibilityRole="header">
             {monthName}
           </Text>
-          <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel="Next month" hitSlop={12} style={{ padding: 6 }}>
+          <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel={t("Next month")} hitSlop={12} style={{ padding: 6 }}>
             <Ionicons name="chevron-forward" size={24} color={colors.text} />
           </Pressable>
         </Row>
@@ -121,17 +122,17 @@ export default function Calendar() {
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.heading}>Coming up</Text>
+          <Text style={styles.heading}>{t("Coming up")}</Text>
           <Pressable
             onPress={() => router.push({ pathname: '/event', params: { date: selected >= today ? selected : today } })}
             accessibilityRole="button"
-            accessibilityLabel="Add event"
+            accessibilityLabel={t("Add event")}
             style={{ backgroundColor: colors.primarySoft, borderRadius: radius.round, paddingHorizontal: space.md, minHeight: 40, justifyContent: 'center' }}
           >
-            <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: font.small }}>+ Add</Text>
+            <Text style={{ color: colors.primaryDark, fontWeight: '800', fontSize: font.small }}>{t("+ Add")}</Text>
           </Pressable>
         </Row>
-        {coming.length === 0 && <Body muted>Nothing in the next 60 days. Add a family dinner, a check-up or a birthday.</Body>}
+        {coming.length === 0 && <Body muted>{t("Nothing in the next 60 days. Add a family dinner, a check-up or a birthday.")}</Body>}
         {coming.slice(0, 10).map((o) => (
           <EventRow key={`${o.event.id}-${o.date}`} occurrence={o} showDate />
         ))}
@@ -145,8 +146,8 @@ function EventRow({ occurrence, showDate }: { occurrence: Occurrence; showDate?:
   const d = new Date(`${date}T00:00:00`);
   const accent = event.kind === 'milestone' ? MILESTONE.fg : EVENT.fg;
   const detail = [
-    event.kind === 'milestone' ? 'Milestone reminder' : null,
-    event.time ? formatTime(event.time) : 'All day',
+    event.kind === 'milestone' ? t("Milestone reminder") : null,
+    event.time ? formatTime(event.time) : t("All day"),
     event.note || null,
   ]
     .filter(Boolean)
@@ -155,7 +156,7 @@ function EventRow({ occurrence, showDate }: { occurrence: Occurrence; showDate?:
     <Pressable
       onPress={() => router.push({ pathname: '/event', params: { id: event.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${d.toDateString()}. ${detail}. Tap to edit`}
+      accessibilityLabel={t("{0}, {1}. {2}. Tap to edit", [event.title, d.toDateString(), detail])}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border }}
     >
       {showDate && (

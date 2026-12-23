@@ -14,6 +14,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, Member } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { t } from '../lib/i18n';
 
 const LOOK = NOTICE_LOOK;
 
@@ -94,8 +95,8 @@ export default function Notifications() {
       ListEmptyComponent={
         <EmptyState
           icon="notifications-outline"
-          title="No notifications"
-          body="Check-ins, missed check-ins, SOS alerts and family activity will appear here."
+          title={t("No notifications")}
+          body={t("Check-ins, missed check-ins, SOS alerts and family activity will appear here.")}
         />
       }
     />
@@ -119,7 +120,7 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
       await markNotificationHandled(uid, item.id);
       await markCheckedOn(circle.id, me, subject);
     } catch (e) {
-      Alert.alert('Could not update', friendlyError(e));
+      Alert.alert(t("Could not update"), friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -129,7 +130,7 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
     <Pressable
       onPress={() => item.url && router.push(item.url as never)}
       accessibilityRole={item.url ? 'button' : undefined}
-      accessibilityLabel={`${item.read ? '' : 'New. '}${item.title}. ${item.body}. ${time}`}
+      accessibilityLabel={`${item.read ? '' : t("New. ")}${item.title}. ${item.body}. ${time}`}
       style={({ pressed }) => ({
         // New ones are tinted until the screen marks them read.
         backgroundColor: item.read ? colors.surface : colors.primarySoft,
@@ -151,13 +152,13 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
           <Text style={styles.hint}>{time}</Text>
           {(needsFollowUp || isSos) && subject && (
             <Row style={{ gap: space.sm, marginTop: space.xs, flexWrap: 'wrap' }}>
-              <CallButton member={subject} label={`Call ${firstName}`} />
+              <CallButton member={subject} label={t("Call {0}", [firstName])} />
               {needsFollowUp && (
                 <Pressable
                   onPress={checkedOn}
                   disabled={busy}
                   accessibilityRole="button"
-                  accessibilityLabel={`I checked on ${subject.displayName}`}
+                  accessibilityLabel={t("I checked on {0}", [subject.displayName])}
                   style={{
                     minHeight: 44,
                     paddingHorizontal: space.md,
@@ -169,14 +170,14 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
                     opacity: busy ? 0.6 : 1,
                   }}
                 >
-                  <Text style={{ fontWeight: '700', fontSize: font.small, color: colors.text }}>I checked on {firstName}</Text>
+                  <Text style={{ fontWeight: '700', fontSize: font.small, color: colors.text }}>{t("I checked on")}{' '}{firstName}</Text>
                 </Pressable>
               )}
             </Row>
           )}
           {item.type === 'missed_checkin' && item.handled && (
             <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
-              ✓ You checked on {firstName ?? 'them'}
+              {t("✓ You checked on")}{' '}{firstName ?? 'them'}
             </Text>
           )}
         </View>

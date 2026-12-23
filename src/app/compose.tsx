@@ -19,6 +19,7 @@ import { friendlyError } from '../lib/errors';
 import { findMentions } from '../lib/mentions';
 import { MOMENTS_PER_MONTH, hasFeature } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 const MAX_LENGTH = 500;
 // Moments are stored in the database (Spark plan, no Storage), so voice
@@ -57,7 +58,7 @@ export default function Compose() {
     try {
       const mentions = findMentions(text, members, me.uid);
       if (isMoment) {
-        if (!media) throw new Error(mode === 'photo' ? 'Please choose a photo first.' : 'Please record a voice message first.');
+        if (!media) throw new Error(mode === 'photo' ? t("Please choose a photo first.") : t("Please record a voice message first."));
         await postMoment(circle.id, me, media, text, mentions);
       } else {
         await postUpdate(circle.id, me, text, mentions);
@@ -73,32 +74,31 @@ export default function Compose() {
     <Screen>
       {isMoment && !unlimited && (
         <Body muted>
-          Kumusta Moments this month: {used} of {MOMENTS_PER_MONTH}. Family Premium has unlimited Moments.
+          {t("Kumusta Moments this month:")}{' '}{used} of {MOMENTS_PER_MONTH}. Family Premium has unlimited Moments.
         </Body>
       )}
       {limitReached ? (
         <ErrorText>
-          Your family has used all {MOMENTS_PER_MONTH} Kumusta Moments for this month. Switch to Family Premium for
-          unlimited Moments, or post a text update.
+          {t("Your family has used all")}{' '}{MOMENTS_PER_MONTH} {t("Kumusta Moments for this month. Switch to Family Premium for unlimited Moments, or post a text update.")}
         </ErrorText>
       ) : (
         <>
           {mode === 'photo' && <PhotoPicker media={media} onChange={setMedia} />}
           {mode === 'voice' && <VoiceRecorder media={media} onChange={setMedia} />}
           <Field
-            label={isMoment ? 'Caption (optional)' : 'Your update'}
+            label={isMoment ? t("Caption (optional)") : t("Your update")}
             value={text}
             onChangeText={setText}
             multiline
             maxLength={MAX_LENGTH}
-            placeholder={isMoment ? 'Say something about it…' : 'e.g. Nakauwi na ako. Ingat kayo!'}
+            placeholder={isMoment ? t("Say something about it…") : t("e.g. Nakauwi na ako. Ingat kayo!")}
             autoFocus={!isMoment}
             hint={`${text.length}/${MAX_LENGTH}`}
           />
           <MentionPicker members={members} myUid={me.uid} text={text} onChangeText={setText} maxLength={MAX_LENGTH} />
           <ErrorText>{error}</ErrorText>
           <Button
-            title={busy && isMoment ? 'Uploading…' : 'Post'}
+            title={busy && isMoment ? t("Uploading…") : t("Post")}
             icon="send"
             onPress={onPost}
             loading={busy}
@@ -117,7 +117,7 @@ function PhotoPicker({ media, onChange }: { media: MomentMedia | null; onChange:
     setError('');
     if (source === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) return setError('Please allow camera access in your phone settings.');
+      if (!perm.granted) return setError(t("Please allow camera access in your phone settings."));
     }
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
     const result =
@@ -139,7 +139,7 @@ function PhotoPicker({ media, onChange }: { media: MomentMedia | null; onChange:
           source={{ uri: media.uri }}
           style={{ width: '100%', aspectRatio: media.aspectRatio || 4 / 3, borderRadius: radius.md }}
           contentFit="cover"
-          accessibilityLabel="Selected photo"
+          accessibilityLabel={t("Selected photo")}
         />
       ) : (
         <View
@@ -158,8 +158,8 @@ function PhotoPicker({ media, onChange }: { media: MomentMedia | null; onChange:
         </View>
       )}
       <Row>
-        <Button title="Take photo" icon="camera-outline" variant="secondary" onPress={() => pick('camera')} style={{ flex: 1 }} />
-        <Button title="Gallery" icon="images-outline" variant="secondary" onPress={() => pick('library')} style={{ flex: 1 }} />
+        <Button title={t("Take photo")} icon="camera-outline" variant="secondary" onPress={() => pick('camera')} style={{ flex: 1 }} />
+        <Button title={t("Gallery")} icon="images-outline" variant="secondary" onPress={() => pick('library')} style={{ flex: 1 }} />
       </Row>
       <ErrorText>{error}</ErrorText>
     </View>
@@ -184,7 +184,7 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
   async function start() {
     setError('');
     const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) return setError('Please allow microphone access in your phone settings.');
+    if (!perm.granted) return setError(t("Please allow microphone access in your phone settings."));
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
@@ -207,7 +207,7 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     setRecording(false);
     if (recorder.uri) onChange({ type: 'voice', uri: recorder.uri, contentType: 'audio/mp4', durationMs });
-    else setError('The recording could not be saved. Please try again.');
+    else setError(t("The recording could not be saved. Please try again."));
   }
 
   const secs = Math.floor(elapsed / 1000);
@@ -217,7 +217,7 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
       <Pressable
         onPress={recording ? stop : start}
         accessibilityRole="button"
-        accessibilityLabel={recording ? 'Stop recording' : media ? 'Record again' : 'Start recording'}
+        accessibilityLabel={recording ? t("Stop recording") : media ? t("Record again") : t("Start recording")}
         style={({ pressed }) => ({
           width: 120,
           height: 120,
@@ -232,10 +232,10 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
       </Pressable>
       <Text style={[styles.body, { fontWeight: '700' }]}>
         {recording
-          ? `Recording… ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} (tap to stop)`
+          ? t("Recording… {0}:{1} (tap to stop)", [Math.floor(secs / 60), String(secs % 60).padStart(2, '0')])
           : media
-            ? 'Listen back, or tap to record again'
-            : 'Tap to record (up to 90 seconds)'}
+            ? t("Listen back, or tap to record again")
+            : t("Tap to record (up to 90 seconds)")}
       </Text>
       {media && !recording && (
         <View style={{ alignSelf: 'stretch' }}>
@@ -243,7 +243,7 @@ function VoiceRecorder({ media, onChange }: { media: MomentMedia | null; onChang
         </View>
       )}
       <ErrorText>{error}</ErrorText>
-      {!recording && !media && <Text style={{ fontSize: font.small, color: colors.textMuted }}>Speak close to your phone.</Text>}
+      {!recording && !media && <Text style={{ fontSize: font.small, color: colors.textMuted }}>{t("Speak close to your phone.")}</Text>}
     </View>
   );
 }

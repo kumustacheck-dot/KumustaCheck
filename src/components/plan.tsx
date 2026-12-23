@@ -6,6 +6,7 @@ import { useCircle } from '../context/SessionContext';
 import { PLAN_BADGE, hasFeature, planFor, type Feature, type PlanId } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 /** Small "BASIC" / "PLUS" / "PREMIUM" label, as on the mockup. */
 export function PlanBadge({ plan, style }: { plan: PlanId; style?: object }) {
@@ -13,7 +14,7 @@ export function PlanBadge({ plan, style }: { plan: PlanId; style?: object }) {
   return (
     <View
       style={[{ backgroundColor: c.bg, borderRadius: radius.round, paddingHorizontal: 8, paddingVertical: 2 }, style]}
-      accessibilityLabel={`${plan} plan`}
+      accessibilityLabel={t("{0} plan", [plan])}
     >
       <Text style={{ color: c.fg, fontSize: fs(12), fontWeight: '800', letterSpacing: 0.5 }}>{plan.toUpperCase()}</Text>
     </View>
@@ -36,9 +37,9 @@ export function useFeatureGate() {
   function guard(feature: Feature, action: () => void) {
     if (can(feature)) return action();
     const plan = planFor(feature);
-    Alert.alert(`${plan.name} feature`, `This is part of ${plan.name} (₱${plan.monthlyPricePhp}/mo). In pilot mode you can switch plans for free to try it.`, [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'See plans', onPress: () => router.push('/settings/plan') },
+    Alert.alert(t("{0} feature", [plan.name]), t("This is part of {0} (₱{1}/mo). In pilot mode you can switch plans for free to try it.", [plan.name, plan.monthlyPricePhp]), [
+      { text: t("Not now"), style: 'cancel' },
+      { text: t("See plans"), onPress: () => router.push('/settings/plan') },
     ]);
   }
   return { can, guard };
@@ -55,7 +56,7 @@ export function LockedFeature({ feature, title, description }: { feature: Featur
         <PlanBadge plan={plan.id} />
       </Row>
       <Body muted>{description}</Body>
-      <Button title={`Try ${plan.name}`} variant="secondary" onPress={() => router.push('/settings/plan')} />
+      <Button title={t("Try {0}", [plan.name])} variant="secondary" onPress={() => router.push('/settings/plan')} />
     </Card>
   );
 }

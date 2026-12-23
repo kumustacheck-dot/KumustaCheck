@@ -23,6 +23,7 @@ import { colors, font, radius, space } from '../../lib/theme';
 import type { FeelingId, FeelingLog, Member } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
 import { fs } from '../../lib/textSize';
+import { t } from '../../lib/i18n';
 
 /**
  * Emotion Tracker: one tap on a big face tells the family how you feel today.
@@ -67,9 +68,9 @@ export default function Feelings() {
   return (
     <Screen>
       <View style={{ gap: space.xs }}>
-        <Text style={styles.title}>How are you feeling today, {nameOf(me)}?</Text>
+        <Text style={styles.title}>{t("How are you feeling today,")}{' '}{nameOf(me)}?</Text>
         <Text style={styles.body}>
-          {mine ? 'Tap another face if your feeling changes.' : 'Tap one face. Your family will see it.'}
+          {mine ? t("Tap another face if your feeling changes.") : t("Tap one face. Your family will see it.")}
         </Text>
       </View>
 
@@ -77,15 +78,15 @@ export default function Feelings() {
         <Row
           style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.md, gap: space.sm }}
           accessible
-          accessibilityLabel={`Today you shared: ${mine.label}.`}
+          accessibilityLabel={t("Today you shared: {0}.", [mine.label])}
         >
           <Text style={{ fontSize: fs(34) }}>{mine.emoji}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>Today you are: {mine.label}</Text>
+            <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>{t("Today you are:")}{' '}{mine.label}</Text>
             <Text style={styles.hint}>
               {justTold?.concern && justTold.id === mine.id
-                ? 'We let your family know, so someone can check on you.'
-                : 'Your family can see this.'}
+                ? t("We let your family know, so someone can check on you.")
+                : t("Your family can see this.")}
             </Text>
           </View>
         </Row>
@@ -104,7 +105,7 @@ export default function Feelings() {
       <ErrorText>{error}</ErrorText>
 
       <Card>
-        <Heading>Family today</Heading>
+        <Heading>{t("Family today")}</Heading>
         {family.map((m) => (
           <FamilyFeelingRow key={m.uid} member={m} isMe={m.uid === me.uid} />
         ))}
@@ -138,25 +139,25 @@ function NoteBox({ savedNote, onSave }: { savedNote: string; onSave: (note: stri
 
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={styles.label}>Add a note (optional)</Text>
+      <Text style={styles.label}>{t("Add a note (optional)")}</Text>
       <TextInput
         value={note}
         onChangeText={(t) => {
           setNote(t);
           setSaved(false);
         }}
-        placeholder="e.g. Masakit ang ulo ko. / Nag-lunch kami ni Mama."
+        placeholder={t("e.g. Masakit ang ulo ko. / Nag-lunch kami ni Mama.")}
         placeholderTextColor={colors.textMuted}
         multiline
         maxLength={MAX_FEELING_NOTE}
-        accessibilityLabel="Note for today's feeling"
+        accessibilityLabel={t("Note for today's feeling")}
         style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
       />
       <ErrorText>{error}</ErrorText>
       {changed ? (
-        <Button title="Save note" icon="create-outline" variant="secondary" onPress={save} loading={busy} />
+        <Button title={t("Save note")} icon="create-outline" variant="secondary" onPress={save} loading={busy} />
       ) : saved || savedNote ? (
-        <Text style={styles.hint}>Note saved in your feelings journal. Your family can read it.</Text>
+        <Text style={styles.hint}>{t("Note saved in your feelings journal. Your family can read it.")}</Text>
       ) : null}
     </View>
   );
@@ -216,13 +217,13 @@ function FamilyFeelingRow({ member, isMe }: { member: Member; isMe: boolean }) {
   return (
     <Row style={{ paddingVertical: space.sm }}>
       <MemberAvatar member={{ uid: member.uid, displayName: name }} />
-      <View style={{ flex: 1 }} accessible accessibilityLabel={`${name}${isMe ? ' (you)' : ''}: ${f ? f.label : 'has not shared yet'}`}>
+      <View style={{ flex: 1 }} accessible accessibilityLabel={`${name}${isMe ? t(" (you)") : ''}: ${f ? f.label : t("has not shared yet")}`}>
         <Text style={[styles.body, { fontWeight: '700' }]}>
           {name}
-          {isMe ? ' (you)' : ''}
+          {isMe ? t(" (you)") : ''}
         </Text>
         <Text style={[styles.hint, f?.concern && { color: colors.call, fontWeight: '700' }]}>
-          {f ? `${f.label} · ${f.tagalog}` : "Hasn't shared yet today"}
+          {f ? `${f.label} · ${f.tagalog}` : t("Hasn't shared yet today")}
         </Text>
       </View>
       {f ? <Text style={{ fontSize: fs(36) }}>{f.emoji}</Text> : null}

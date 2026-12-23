@@ -13,8 +13,9 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { SupportRequest } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { t } from '../lib/i18n';
 
-const TOPICS = ['Using the app', 'Alerts not arriving', 'Family circle & account', 'Something else'];
+const TOPICS = [t("Using the app"), t("Alerts not arriving"), t("Family circle & account"), t("Something else")];
 
 /** Help & support. Family Premium requests are marked priority (priority customer support). */
 export default function Support() {
@@ -30,7 +31,7 @@ export default function Support() {
   const requests = [...mine.data].sort((a, b) => (b.createdAt?.toMillis() ?? Infinity) - (a.createdAt?.toMillis() ?? Infinity));
 
   async function send() {
-    if (message.trim().length < 10) return setError('Please tell us a little more (at least 10 characters).');
+    if (message.trim().length < 10) return setError(t("Please tell us a little more (at least 10 characters)."));
     setBusy(true);
     setError('');
     try {
@@ -51,24 +52,24 @@ export default function Support() {
           <Ionicons name={priority ? 'star' : 'help-buoy-outline'} size={26} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Row style={{ gap: 6 }}>
-              <Text style={[styles.body, { fontWeight: '700' }]}>{priority ? 'Priority support' : 'Standard support'}</Text>
+              <Text style={[styles.body, { fontWeight: '700' }]}>{priority ? t("Priority support") : t("Standard support")}</Text>
               {priority && <PlanBadge plan="premium" />}
             </Row>
             <Text style={styles.hint}>
-              {priority ? 'Your requests go to the front of the line. We aim to reply within 24 hours.' : 'We aim to reply within 3 working days.'}
+              {priority ? t("Your requests go to the front of the line. We aim to reply within 24 hours.") : t("We aim to reply within 3 working days.")}
             </Text>
           </View>
         </Row>
         {!priority && (
           <Pressable onPress={() => router.push('/settings/plan')} accessibilityRole="link">
-            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Family Premium includes priority support →</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{t("Family Premium includes priority support →")}</Text>
           </Pressable>
         )}
       </Card>
 
       <Card style={{ backgroundColor: '#FDECEC', borderColor: '#F3B9B9' }}>
         <Text style={styles.body}>
-          <Text style={{ fontWeight: '700' }}>In an emergency, call 911.</Text> Support messages are not monitored around the clock.
+          <Text style={{ fontWeight: '700' }}>{t("In an emergency, call 911.")}</Text> {t("Support messages are not monitored around the clock.")}
         </Text>
       </Card>
 
@@ -76,13 +77,13 @@ export default function Support() {
         <Card>
           <Row>
             <Ionicons name="checkmark-circle" size={26} color={colors.primary} />
-            <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>Message sent. Our reply will appear below.</Text>
+            <Text style={[styles.body, { flex: 1, fontWeight: '700' }]}>{t("Message sent. Our reply will appear below.")}</Text>
           </Row>
-          <Button title="Send another message" variant="secondary" onPress={() => setSent(false)} />
+          <Button title={t("Send another message")} variant="secondary" onPress={() => setSent(false)} />
         </Card>
       ) : (
         <>
-          <Text style={styles.label}>What do you need help with?</Text>
+          <Text style={styles.label}>{t("What do you need help with?")}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {TOPICS.map((t) => {
               const sel = t === topic;
@@ -108,33 +109,33 @@ export default function Support() {
             })}
           </View>
           <Field
-            label="Your message"
+            label={t("Your message")}
             value={message}
             onChangeText={setMessage}
             multiline
             maxLength={1000}
-            placeholder="Tell us what happened"
+            placeholder={t("Tell us what happened")}
             style={{ minHeight: 120 }}
           />
           <ErrorText>{error}</ErrorText>
-          <Button title="Send message" icon="send" onPress={send} loading={busy} />
+          <Button title={t("Send message")} icon="send" onPress={send} loading={busy} />
         </>
       )}
 
       {requests.length > 0 && (
         <Card>
-          <Text style={styles.heading}>My messages</Text>
+          <Text style={styles.heading}>{t("My messages")}</Text>
           {requests.map((r) => (
             <View key={r.id} style={{ paddingVertical: 4, gap: 2 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Text style={[styles.body, { fontWeight: '700', flex: 1 }]}>{r.topic}</Text>
                 <Text style={[styles.hint, { color: r.status === 'open' ? colors.call : colors.primary }]}>
-                  {r.status === 'open' ? 'Waiting for reply' : r.status === 'answered' ? 'Answered' : 'Closed'}
+                  {r.status === 'open' ? t("Waiting for reply") : r.status === 'answered' ? t("Answered") : t("Closed")}
                 </Text>
               </Row>
               <Text style={styles.hint} numberOfLines={2}>
-                {r.priority ? '★ Priority · ' : ''}
-                {relativeTime(r.createdAt?.toDate()) || 'just now'} · {r.message}
+                {r.priority ? t("★ Priority · ") : ''}
+                {relativeTime(r.createdAt?.toDate()) || t("just now")} · {r.message}
               </Text>
               {r.reply ? (
                 <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.sm }}>
@@ -145,7 +146,7 @@ export default function Support() {
           ))}
         </Card>
       )}
-      <Body muted>Replies from the KumustaCheck team appear here, under My messages.</Body>
+      <Body muted>{t("Replies from the KumustaCheck team appear here, under My messages.")}</Body>
     </Screen>
   );
 }

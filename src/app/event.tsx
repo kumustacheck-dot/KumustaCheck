@@ -15,12 +15,13 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { CalendarEvent } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 /** "Monday, December 14, 2026, 7:00 PM" (or "…, all day"). */
 function whenLabel(ymd: string, time: string | null) {
   const [y, m, d] = ymd.split('-').map(Number);
   const day = new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  return `${day}, ${time ? formatTime(time) : 'all day'}`;
+  return `${day}, ${time ? formatTime(time) : t("all day")}`;
 }
 
 /** Add or edit a family calendar event or milestone. */
@@ -49,7 +50,7 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
   const [error, setError] = useState('');
 
   async function save() {
-    if (!title.trim()) return setError('Please give the event a name.');
+    if (!title.trim()) return setError(t("Please give the event a name."));
     setBusy(true);
     try {
       await saveEvent(
@@ -67,10 +68,10 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
 
   function confirmDelete() {
     if (!existing) return;
-    Alert.alert('Delete this event?', existing.title, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t("Delete this event?"), existing.title, [
+      { text: t("Cancel"), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t("Delete"),
         style: 'destructive',
         onPress: () => deleteEvent(circle.id, existing.id).then(() => router.back()),
       },
@@ -79,7 +80,7 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
 
   return (
     <Screen>
-      <Text style={styles.label}>Type</Text>
+      <Text style={styles.label}>{t("Type")}</Text>
       <Row style={{ gap: space.sm }}>
         {(['event', 'milestone'] as const).map((k) => {
           const selected = kind === k;
@@ -105,56 +106,56 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
               }}
             >
               <Text style={{ fontSize: font.body, fontWeight: '700', color: selected ? colors.white : colors.primaryDark }}>
-                {k === 'event' ? 'Family activity' : 'Milestone'}
+                {k === 'event' ? t("Family activity") : t("Milestone")}
               </Text>
               <Text style={{ fontSize: fs(13), color: selected ? colors.white : colors.textMuted }}>
-                {k === 'event' ? 'Dinner, check-up, trip' : 'Birthday, anniversary · yearly'}
+                {k === 'event' ? t("Dinner, check-up, trip") : t("Birthday, anniversary · yearly")}
               </Text>
             </Pressable>
           );
         })}
       </Row>
       <Field
-        label="Name"
+        label={t("Name")}
         value={title}
         onChangeText={setTitle}
         maxLength={80}
-        placeholder={kind === 'milestone' ? "e.g. Mama's birthday" : 'e.g. Family dinner'}
+        placeholder={kind === 'milestone' ? t("e.g. Mama's birthday") : t("e.g. Family dinner")}
       />
-      <DateField label="Date" value={date} onChange={setDate} />
+      <DateField label={t("Date")} value={date} onChange={setDate} />
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.label}>Set a time</Text>
-          <Text style={styles.hint}>{allDay ? 'Off: shown as all day' : 'e.g. dinner at 7:00 PM'}</Text>
+          <Text style={styles.label}>{t("Set a time")}</Text>
+          <Text style={styles.hint}>{allDay ? t("Off: shown as all day") : t("e.g. dinner at 7:00 PM")}</Text>
         </View>
         <Switch
           value={!allDay}
           onValueChange={(on) => setAllDay(!on)}
           trackColor={{ true: colors.primary, false: colors.border }}
           thumbColor={colors.white}
-          accessibilityLabel="Set a time"
+          accessibilityLabel={t("Set a time")}
         />
       </Row>
-      {!allDay && <TimeField label="Time" value={time} onChange={setTime} />}
+      {!allDay && <TimeField label={t("Time")} value={time} onChange={setTime} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Ionicons name="calendar" size={20} color={colors.primaryDark} />
         <Text style={[styles.body, { flex: 1, fontWeight: '700', color: colors.primaryDark }]}>
           {whenLabel(date, allDay ? null : time)}
         </Text>
       </View>
-      <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={120} placeholder="e.g. Kuya JC will drive" />
+      <Field label={t("Note (optional)")} value={note} onChangeText={setNote} maxLength={120} placeholder={t("e.g. Kuya JC will drive")} />
       <View style={{ backgroundColor: colors.primarySoft, padding: space.sm, borderRadius: radius.md }}>
         <Text style={styles.hint}>
           {kind === 'milestone'
-            ? 'The family is reminded the day before and on the day, every year.'
+            ? t("The family is reminded the day before and on the day, every year.")
             : allDay
-              ? 'The family is reminded on the morning of the event.'
-              : 'The family is reminded on the morning of the event and 1 hour before it starts.'}
+              ? t("The family is reminded on the morning of the event.")
+              : t("The family is reminded on the morning of the event and 1 hour before it starts.")}
         </Text>
       </View>
       <ErrorText>{error}</ErrorText>
-      <Button title={existing ? 'Save changes' : 'Add to calendar'} onPress={save} loading={busy} />
-      {existing && <Button title="Delete" variant="ghost" onPress={confirmDelete} />}
+      <Button title={existing ? t("Save changes") : t("Add to calendar")} onPress={save} loading={busy} />
+      {existing && <Button title={t("Delete")} variant="ghost" onPress={confirmDelete} />}
     </Screen>
   );
 }

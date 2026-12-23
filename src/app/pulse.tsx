@@ -12,13 +12,14 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { CheckIn, Post, RoutineLog, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 const DAY_STYLE: Record<DayResult, { color: string; label: string }> = {
-  ontime: { color: colors.primary, label: 'On time' },
-  late: { color: colors.warning, label: 'Late' },
-  missed: { color: colors.danger, label: 'Missed' },
-  pending: { color: colors.border, label: 'Not yet' },
-  none: { color: 'transparent', label: 'Not in circle yet' },
+  ontime: { color: colors.primary, label: t("On time") },
+  late: { color: colors.warning, label: t("Late") },
+  missed: { color: colors.danger, label: t("Missed") },
+  pending: { color: colors.border, label: t("Not yet") },
+  none: { color: 'transparent', label: t("Not in circle yet") },
 };
 
 function weekday(date: string) {
@@ -57,8 +58,8 @@ export default function FamilyPulse() {
       <Screen>
         <LockedFeature
           feature="familyPulse"
-          title="Family Pulse"
-          description="A weekly summary of your family's check-ins, routines, Moments and safe arrivals."
+          title={t("Family Pulse")}
+          description={t("A weekly summary of your family's check-ins, routines, Moments and safe arrivals.")}
         />
       </Screen>
     );
@@ -69,20 +70,20 @@ export default function FamilyPulse() {
 
   return (
     <Screen>
-      <Body muted>Last 7 days</Body>
+      <Body muted>{t("Last 7 days")}</Body>
       <Row style={{ gap: space.sm }}>
-        <Stat icon="checkmark-circle" color={colors.primary} value={pulse.onTime} label="On time" />
-        <Stat icon="time" color={colors.warning} value={pulse.late} label="Late" />
-        <Stat icon="alert-circle" color={colors.danger} value={pulse.missed} label="Missed" />
+        <Stat icon="checkmark-circle" color={colors.primary} value={pulse.onTime} label={t("On time")} />
+        <Stat icon="time" color={colors.warning} value={pulse.late} label={t("Late")} />
+        <Stat icon="alert-circle" color={colors.danger} value={pulse.missed} label={t("Missed")} />
       </Row>
       <Row style={{ gap: space.sm }}>
-        <Stat icon="images" color={colors.primary} value={pulse.moments} label="Moments" />
-        <Stat icon="list" color={colors.primary} value={pulse.routinesDone} label="Routines" />
-        <Stat icon="location" color={colors.primary} value={pulse.arrivals} label="Arrivals" />
+        <Stat icon="images" color={colors.primary} value={pulse.moments} label={t("Moments")} />
+        <Stat icon="list" color={colors.primary} value={pulse.routinesDone} label={t("Routines")} />
+        <Stat icon="location" color={colors.primary} value={pulse.arrivals} label={t("Arrivals")} />
       </Row>
 
       <Card>
-        <Text style={styles.heading}>Check-ins this week</Text>
+        <Text style={styles.heading}>{t("Check-ins this week")}</Text>
         <Row style={{ paddingLeft: 48 + space.sm }}>
           {pulse.dates.map((d) => (
             <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: font.small, color: colors.textMuted }}>
@@ -96,7 +97,7 @@ export default function FamilyPulse() {
             <View
               style={{ flex: 1, flexDirection: 'row', gap: 4 }}
               accessible
-              accessibilityLabel={`${p.member.displayName}: ${p.onTime} on time, ${p.late} late, ${p.missed} missed`}
+              accessibilityLabel={t("{0}: {1} on time, {2} late, {3} missed", [p.member.displayName, p.onTime, p.late, p.missed])}
             >
               {p.days.map((d, i) => (
                 <View
@@ -126,9 +127,9 @@ export default function FamilyPulse() {
       </Card>
 
       <Card>
-        <Text style={styles.heading}>Highlights</Text>
+        <Text style={styles.heading}>{t("Highlights")}</Text>
         {pulse.highlights.length === 0 ? (
-          <Body muted>Highlights appear as your family checks in, shares Moments and finishes routines.</Body>
+          <Body muted>{t("Highlights appear as your family checks in, shares Moments and finishes routines.")}</Body>
         ) : (
           pulse.highlights.map((h) => (
             <Row key={h} style={{ gap: space.sm, alignItems: 'flex-start' }}>
@@ -138,7 +139,7 @@ export default function FamilyPulse() {
           ))
         )}
       </Card>
-      <Body muted>A summary is also sent to everyone every Sunday evening.</Body>
+      <Body muted>{t("A summary is also sent to everyone every Sunday evening.")}</Body>
     </Screen>
   );
 }

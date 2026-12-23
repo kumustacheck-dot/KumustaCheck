@@ -14,6 +14,7 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { CheckIn, FeelingLog, Post, RoutineLog, SosAlert, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
 const MONTHS_BACK = 12;
@@ -63,8 +64,8 @@ export default function Reports() {
       <Screen>
         <LockedFeature
           feature="activityReports"
-          title="Activity reports"
-          description="A monthly report for each member and for the whole family, ready to download as a PDF."
+          title={t("Activity reports")}
+          description={t("A monthly report for each member and for the whole family, ready to download as a PDF.")}
         />
       </Screen>
     );
@@ -86,15 +87,15 @@ export default function Reports() {
       if (selected) await shareMemberReportPdf(report, selected, circle.name);
       else await shareFamilyReportPdf(report, circle.name, smsCount);
     } catch (e) {
-      Alert.alert('Could not make the PDF', friendlyError(e));
+      Alert.alert(t("Could not make the PDF"), friendlyError(e));
     } finally {
       setExporting(false);
     }
   }
 
   const downloadLabel = selected
-    ? `Download ${selected.member.uid === me.uid ? 'my' : `${nameOf(selected.member)}'s`} report (PDF)`
-    : 'Download family report (PDF)';
+    ? t("Download {0} report (PDF)", [selected.member.uid === me.uid ? 'my' : `${nameOf(selected.member)}'s`])
+    : t("Download family report (PDF)");
 
   return (
     <Screen>
@@ -102,21 +103,21 @@ export default function Reports() {
       <Row style={{ justifyContent: 'space-between' }}>
         <RoundButton
           icon="chevron-back"
-          label="Earlier month"
+          label={t("Earlier month")}
           disabled={monthIndex >= months.length - 1}
           onPress={() => setMonthIndex((i) => i + 1)}
         />
         <Text style={[styles.heading, { flex: 1, textAlign: 'center' }]}>{monthLabel(month)}</Text>
-        <RoundButton icon="chevron-forward" label="Later month" disabled={monthIndex === 0} onPress={() => setMonthIndex((i) => i - 1)} />
+        <RoundButton icon="chevron-forward" label={t("Later month")} disabled={monthIndex === 0} onPress={() => setMonthIndex((i) => i - 1)} />
       </Row>
 
       {/* Whose report */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        <PersonChip label="Everyone" selected={who === 'all'} onPress={() => setWho('all')} icon="people" />
+        <PersonChip label={t("Everyone")} selected={who === 'all'} onPress={() => setWho('all')} icon="people" />
         {people.map((m) => (
           <PersonChip
             key={m.uid}
-            label={m.uid === me.uid ? 'Me' : nameOf(m)}
+            label={m.uid === me.uid ? t("Me") : nameOf(m)}
             selected={who === m.uid}
             onPress={() => setWho(m.uid)}
             avatar={{ uid: m.uid, displayName: nameOf(m) }}
@@ -134,12 +135,12 @@ export default function Reports() {
 
       {report && (
         <>
-          <Button title={exporting ? 'Making the PDF…' : downloadLabel} icon="download-outline" onPress={download} loading={exporting} />
+          <Button title={exporting ? t("Making the PDF…") : downloadLabel} icon="download-outline" onPress={download} loading={exporting} />
           <Body muted>
             {selected
-              ? 'Save it to your phone or Google Drive, or send it in a chat.'
-              : 'The family report has a summary page, then a page for each member.'}{' '}
-            "Late" means more than an hour after the member's check-in time.
+              ? t("Save it to your phone or Google Drive, or send it in a chat.")
+              : t("The family report has a summary page, then a page for each member.")}{' '}
+            {t("\"Late\" means more than an hour after the member's check-in time.")}
           </Body>
         </>
       )}
@@ -197,7 +198,7 @@ function PersonChip({
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${label}'s report`}
+      accessibilityLabel={t("{0}'s report", [label])}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -235,31 +236,31 @@ function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCou
   return (
     <>
       <Card style={{ alignItems: 'center', gap: 2 }}>
-        <Text style={styles.hint}>Family check-in rate</Text>
+        <Text style={styles.hint}>{t("Family check-in rate")}</Text>
         <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
         <Text style={styles.hint}>
-          {report.checkIns} check-ins · {report.missed} missed
+          {report.checkIns} {t("check-ins ·")}{' '}{report.missed} missed
         </Text>
       </Card>
 
       <Row style={{ gap: space.sm }}>
         <Stat icon="warning-outline" value={report.sos} label="SOS" />
-        <Stat icon="flag-outline" value={report.arrivals} label="Arrivals" />
+        <Stat icon="flag-outline" value={report.arrivals} label={t("Arrivals")} />
         <Stat icon="chatbubble-ellipses-outline" value={smsCount} label="SMS" />
       </Row>
       <Row style={{ gap: space.sm }}>
-        <Stat icon="images-outline" value={report.moments} label="Moments" />
-        <Stat icon="newspaper-outline" value={report.updates} label="Updates" />
-        <Stat icon="list-outline" value={report.routines} label="Routines" />
+        <Stat icon="images-outline" value={report.moments} label={t("Moments")} />
+        <Stat icon="newspaper-outline" value={report.updates} label={t("Updates")} />
+        <Stat icon="list-outline" value={report.routines} label={t("Routines")} />
       </Row>
 
       <Card>
-        <Text style={styles.heading}>Check-ins by week</Text>
+        <Text style={styles.heading}>{t("Check-ins by week")}</Text>
         <WeekBars weeks={report.weeks} />
       </Card>
 
       <Card style={{ paddingVertical: space.xs }}>
-        <Text style={[styles.heading, { paddingTop: space.sm }]}>Each member</Text>
+        <Text style={[styles.heading, { paddingTop: space.sm }]}>{t("Each member")}</Text>
         {report.members.map((r, i) => {
           const top = r.feelings[0];
           return (
@@ -267,7 +268,7 @@ function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCou
               key={r.member.uid}
               onPress={() => onOpen(r.member.uid)}
               accessibilityRole="button"
-              accessibilityLabel={`${nameOf(r.member)}: ${pct(r.rate)} checked in. Open their report`}
+              accessibilityLabel={t("{0}: {1} checked in. Open their report", [nameOf(r.member), pct(r.rate)])}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -286,7 +287,7 @@ function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCou
                   </Text>
                   <Text style={[styles.body, { fontWeight: '800' }]}>{pct(r.rate)}</Text>
                 </Row>
-                <RateBar rate={r.rate} label={`${pct(r.rate)} checked in`} />
+                <RateBar rate={r.rate} label={t("{0} checked in", [pct(r.rate)])} />
               </View>
               <Ionicons name="chevron-forward" size={22} color={colors.textMuted} />
             </Pressable>
@@ -301,13 +302,13 @@ function MemberView({ r }: { r: MemberReport }) {
   const name = nameOf(r.member);
   const top = r.feelings[0];
   const rows: { icon: IconName; label: string; value: string }[] = [
-    { icon: 'time-outline', label: 'Usual check-in time', value: r.averageMinutes !== null ? formatMinutes(r.averageMinutes) : '—' },
-    { icon: 'flame-outline', label: 'Best streak', value: `${r.longestStreak} day${r.longestStreak === 1 ? '' : 's'}` },
-    { icon: 'mic-outline', label: 'Checked in by voice', value: String(r.voice) },
-    { icon: 'warning-outline', label: 'SOS alerts sent', value: String(r.sos) },
-    { icon: 'images-outline', label: 'Moments shared', value: String(r.moments) },
-    { icon: 'list-outline', label: 'Routines done', value: String(r.routines) },
-    { icon: 'flag-outline', label: 'Safe arrivals', value: String(r.arrivals) },
+    { icon: 'time-outline', label: t("Usual check-in time"), value: r.averageMinutes !== null ? formatMinutes(r.averageMinutes) : '—' },
+    { icon: 'flame-outline', label: t("Best streak"), value: `${r.longestStreak} day${r.longestStreak === 1 ? '' : 's'}` },
+    { icon: 'mic-outline', label: t("Checked in by voice"), value: String(r.voice) },
+    { icon: 'warning-outline', label: t("SOS alerts sent"), value: String(r.sos) },
+    { icon: 'images-outline', label: t("Moments shared"), value: String(r.moments) },
+    { icon: 'list-outline', label: t("Routines done"), value: String(r.routines) },
+    { icon: 'flag-outline', label: t("Safe arrivals"), value: String(r.arrivals) },
   ];
   return (
     <>
@@ -316,14 +317,14 @@ function MemberView({ r }: { r: MemberReport }) {
         <Text style={styles.heading}>{name}</Text>
         <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(r.rate)}</Text>
         <Text style={styles.hint}>
-          checked in on {r.onTime + r.late} of {r.expected} day{r.expected === 1 ? '' : 's'}
+          {t("checked in on")}{' '}{r.onTime + r.late} of {r.expected} day{r.expected === 1 ? '' : 's'}
         </Text>
       </Card>
 
       <Row style={{ gap: space.sm }}>
-        <Stat icon="checkmark-circle-outline" value={r.onTime} label="On time" />
-        <Stat icon="time-outline" value={r.late} label="Late" />
-        <Stat icon="alert-circle-outline" value={r.missed} label="Missed" />
+        <Stat icon="checkmark-circle-outline" value={r.onTime} label={t("On time")} />
+        <Stat icon="time-outline" value={r.late} label={t("Late")} />
+        <Stat icon="alert-circle-outline" value={r.missed} label={t("Missed")} />
       </Row>
 
       <Card style={{ paddingVertical: space.xs }}>
@@ -342,11 +343,11 @@ function MemberView({ r }: { r: MemberReport }) {
       </Card>
 
       <Card>
-        <Text style={styles.heading}>Feelings this month</Text>
+        <Text style={styles.heading}>{t("Feelings this month")}</Text>
         {top ? (
           <>
             <Text style={styles.body}>
-              Most often:{' '}
+              {t("Most often:")}{' '}
               <Text style={{ fontWeight: '800' }}>
                 {top.feeling.emoji} {top.feeling.label}
               </Text>{' '}
@@ -358,17 +359,17 @@ function MemberView({ r }: { r: MemberReport }) {
                   key={feeling.id}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, minHeight: 36, borderRadius: radius.round, backgroundColor: feeling.bg }}
                   accessible
-                  accessibilityLabel={`${feeling.label}: ${count} days`}
+                  accessibilityLabel={t("{0}: {1} days", [feeling.label, count])}
                 >
                   <Text style={{ fontSize: fs(18) }}>{feeling.emoji}</Text>
                   <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>× {count}</Text>
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>See each day and the notes in the Feelings tab's journal. The PDF includes them too.</Text>
+            <Text style={styles.hint}>{t("See each day and the notes in the Feelings tab's journal. The PDF includes them too.")}</Text>
           </>
         ) : (
-          <Text style={styles.hint}>No feelings shared this month.</Text>
+          <Text style={styles.hint}>{t("No feelings shared this month.")}</Text>
         )}
       </Card>
     </>
@@ -400,7 +401,7 @@ function WeekBars({ weeks }: { weeks: { label: string; rate: number | null; chec
             key={w.label}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 6 }}
             accessible
-            accessibilityLabel={`Days ${w.label}: ${w.rate === null ? 'no check-ins expected' : `${pct(w.rate)}, ${w.checkedIn} of ${w.expected}`}`}
+            accessibilityLabel={t("Days {0}: {1}", [w.label, w.rate === null ? 'no check-ins expected' : `${pct(w.rate)}, ${w.checkedIn} of ${w.expected}`])}
           >
             <Text style={{ fontSize: fs(13), color: colors.textMuted, marginBottom: 4 }}>{pct(w.rate)}</Text>
             <View

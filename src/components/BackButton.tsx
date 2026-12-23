@@ -3,6 +3,7 @@ import { BackHandler, Pressable, Text } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, font } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 /** Go back one screen if there is one. Returns false when there's nowhere to go. */
 export function goBack(): boolean {
@@ -34,7 +35,7 @@ export function BackButton({ onPress, disabled }: { onPress?: () => void; disabl
       onPress={onPress ?? goBack}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel="Back"
+      accessibilityLabel={t("Back")}
       hitSlop={12}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -46,7 +47,7 @@ export function BackButton({ onPress, disabled }: { onPress?: () => void; disabl
       })}
     >
       <Ionicons name="chevron-back" size={28} color={colors.primaryDark} />
-      <Text style={{ fontSize: font.body, fontWeight: '700', color: colors.primaryDark }}>Back</Text>
+      <Text style={{ fontSize: font.body, fontWeight: '700', color: colors.primaryDark }}>{t("Back")}</Text>
     </Pressable>
   );
 }

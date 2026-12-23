@@ -8,6 +8,7 @@ import { auth } from '../../lib/firebase';
 import { friendlyError } from '../../lib/errors';
 import { signInWithGoogle } from '../../lib/googleSignIn';
 import { colors, font, space } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 export default function SignIn() {
   const [email, setEmail] = useState('');
@@ -43,21 +44,21 @@ export default function SignIn() {
     <Screen edges={['top', 'bottom', 'left', 'right']} contentStyle={{ justifyContent: 'center', gap: space.lg }}>
       <View style={{ alignItems: 'center', gap: space.sm, marginBottom: space.md }}>
         <Logo />
-        <Body muted style={{ textAlign: 'center' }}>A daily "I'm Okay" for the whole family.</Body>
+        <Body muted style={{ textAlign: 'center' }}>{t("A daily \"I'm Okay\" for the whole family.")}</Body>
       </View>
 
       <Field
-        label="Email"
+        label={t("Email")}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
         textContentType="emailAddress"
-        placeholder="you@example.com"
+        placeholder={t("you@example.com")}
       />
       <Field
-        label="Password"
+        label={t("Password")}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -66,10 +67,10 @@ export default function SignIn() {
         onSubmitEditing={onEmail}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Sign in" onPress={onEmail} loading={busy === 'email'} disabled={busy != null} />
+      <Button title={t("Sign in")} onPress={onEmail} loading={busy === 'email'} disabled={busy != null} />
 
       <Link href="/forgot-password" style={{ alignSelf: 'center', color: colors.primaryDark, fontSize: font.body }}>
-        Forgot password?
+        {t("Forgot password?")}
       </Link>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -79,7 +80,7 @@ export default function SignIn() {
       </View>
 
       <Button
-        title="Continue with Google"
+        title={t("Continue with Google")}
         icon="logo-google"
         variant="secondary"
         onPress={onGoogle}
@@ -87,12 +88,12 @@ export default function SignIn() {
         disabled={busy != null}
       />
       <Link href="/phone" asChild>
-        <Button title="Continue with phone number" icon="call" variant="secondary" onPress={() => {}} />
+        <Button title={t("Continue with phone number")} icon="call" variant="secondary" onPress={() => {}} />
       </Link>
 
       <Link href="/sign-up" style={{ alignSelf: 'center', marginTop: space.sm }}>
         <Text style={{ fontSize: font.body, color: colors.text }}>
-          New here? <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>Create an account</Text>
+          {t("New here?")}{' '}<Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{t("Create an account")}</Text>
         </Text>
       </Link>
     </Screen>

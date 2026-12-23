@@ -11,6 +11,7 @@ import { friendlyError } from '../../lib/errors';
 import { PLANS } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
 import { fs } from '../../lib/textSize';
+import { t } from '../../lib/i18n';
 
 export default function Members() {
   const { circle, me, members } = useCircle();
@@ -22,8 +23,8 @@ export default function Members() {
   function shareInvite() {
     Share.share({
       message:
-        `Join our family circle "${circle.name}" on KumustaCheck so we can look out for each other. ` +
-        `Download the app and enter this invite code: ${circle.inviteCode}`,
+        t("Join our family circle \"{0}\" on KumustaCheck so we can look out for each other. ", [circle.name]) +
+        t("Download the app and enter this invite code: {0}", [circle.inviteCode]),
     });
   }
 
@@ -31,14 +32,14 @@ export default function Members() {
     const others = members.length - 1;
     const warning =
       circle.ownerId === me.uid && others > 0
-        ? 'Another member will become the circle owner.'
+        ? t("Another member will become the circle owner.")
         : others === 0
-          ? 'You are the only member, so the circle will be deleted.'
-          : 'Your family will stop seeing your check-ins.';
-    Alert.alert('Leave family circle?', warning, [
-      { text: 'Cancel', style: 'cancel' },
+          ? t("You are the only member, so the circle will be deleted.")
+          : t("Your family will stop seeing your check-ins.");
+    Alert.alert(t("Leave family circle?"), warning, [
+      { text: t("Cancel"), style: 'cancel' },
       {
-        text: 'Leave',
+        text: t("Leave"),
         style: 'destructive',
         onPress: async () => {
           setBusy(true);
@@ -56,10 +57,10 @@ export default function Members() {
   return (
     <Screen>
       <Card style={{ alignItems: 'center', gap: space.sm }}>
-        <Body muted>Invite code for {circle.name}</Body>
+        <Body muted>{t("Invite code for")}{' '}{circle.name}</Body>
         <Text
           selectable
-          accessibilityLabel={`Invite code: ${circle.inviteCode.split('').join(' ')}`}
+          accessibilityLabel={t("Invite code: {0}", [circle.inviteCode.split('').join(' ')])}
           style={{
             fontSize: fs(40),
             fontWeight: '800',
@@ -75,16 +76,16 @@ export default function Members() {
         </Text>
         {full ? (
           <Body style={{ textAlign: 'center', color: colors.warning }}>
-            Your circle is full ({plan.maxMembers} members on {plan.name}). Switch plans to add more family.
+            {t("Your circle is full (")}{plan.maxMembers} {t("members on")}{' '}{plan.name}{t("). Switch plans to add more family.")}
           </Body>
         ) : (
-          <Button title="Share invite" icon="share-social" onPress={shareInvite} style={{ alignSelf: 'stretch' }} />
+          <Button title={t("Share invite")} icon="share-social" onPress={shareInvite} style={{ alignSelf: 'stretch' }} />
         )}
       </Card>
 
       <Card>
         <Heading>
-          Members ({members.length} of {plan.maxMembers})
+          {t("Members (")}{members.length} of {plan.maxMembers})
         </Heading>
         {members.map((m) => (
           <Row key={m.uid} style={{ paddingVertical: space.sm }}>
@@ -92,12 +93,12 @@ export default function Members() {
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>
                 {nameOf(m)}
-                {m.uid === me.uid ? ' (you)' : ''}
+                {m.uid === me.uid ? t(" (you)") : ''}
               </Text>
               {m.nickname ? <Text style={styles.hint}>{m.displayName}</Text> : null}
               <Text style={styles.hint}>
-                {m.uid === circle.ownerId ? 'Circle owner · ' : ''}Checks in at {formatTime(m.checkInTime)}
-                {m.phoneNumber ? `\n${formatPhone(m.phoneNumber)}` : '\nNo mobile number yet'}
+                {m.uid === circle.ownerId ? t("Circle owner · ") : ''}{t("Checks in at")}{' '}{formatTime(m.checkInTime)}
+                {m.phoneNumber ? `\n${formatPhone(m.phoneNumber)}` : t("\nNo mobile number yet")}
               </Text>
             </View>
             {m.uid !== me.uid && <CallIconButton member={m} />}
@@ -106,9 +107,9 @@ export default function Members() {
       </Card>
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Leave family circle" variant="ghost" onPress={confirmLeave} loading={busy} />
+      <Button title={t("Leave family circle")} variant="ghost" onPress={confirmLeave} loading={busy} />
       <Text style={{ fontSize: font.small, color: colors.textMuted, textAlign: 'center' }}>
-        Everyone in the circle can see each other's check-ins, updates and shared locations.
+        {t("Everyone in the circle can see each other's check-ins, updates and shared locations.")}
       </Text>
     </Screen>
   );

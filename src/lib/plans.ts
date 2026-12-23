@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Subscription tiers from Table 1.1 of the business plan.
 // This version uses a demo plan switcher: changing plan does not charge anyone.
 
@@ -79,12 +80,12 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyPricePhp: 0,
     features: free,
     highlights: [
-      'Daily check-in',
-      'Missed check-in alerts',
-      'One-Tap SOS',
-      'Routine Checklist',
-      'Manual location',
-      'Family updates',
+      t("Daily check-in"),
+      t("Missed check-in alerts"),
+      t("One-Tap SOS"),
+      t("Routine Checklist"),
+      t("Manual location"),
+      t("Family updates"),
     ],
   },
   basic: {
@@ -94,7 +95,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxMembers: 4,
     monthlyPricePhp: 99,
     features: basic,
-    highlights: ['Kumusta Moments', 'Comments and reactions', 'Family calendar', 'On-demand location'],
+    highlights: [t("Kumusta Moments"), t("Comments and reactions"), t("Family calendar"), t("On-demand location")],
   },
   plus: {
     id: 'plus',
@@ -103,7 +104,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxMembers: 6,
     monthlyPricePhp: 149,
     features: plus,
-    highlights: ['Family Pulse', 'Live location', 'Safe Arrival', 'Voice check-in', 'Smart Family Alerts'],
+    highlights: [t("Family Pulse"), t("Live location"), t("Safe Arrival"), t("Voice check-in"), t("Smart Family Alerts")],
   },
   premium: {
     id: 'premium',
@@ -112,7 +113,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxMembers: 10,
     monthlyPricePhp: 229,
     features: premium,
-    highlights: ['SMS notifications', 'Unlimited Moments', 'Activity reports', 'Custom location schedules', 'Priority support'],
+    highlights: [t("SMS notifications"), t("Unlimited Moments"), t("Activity reports"), t("Custom location schedules"), t("Priority support")],
   },
 };
 

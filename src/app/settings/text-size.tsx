@@ -6,6 +6,7 @@ import { Body, Button, Screen } from '../../components/ui';
 import { friendlyError } from '../../lib/errors';
 import { currentTextSize, saveTextSize, TEXT_SIZES, type TextSizeId } from '../../lib/textSize';
 import { colors, radius, space } from '../../lib/theme';
+import { isTagalog, t } from '../../lib/i18n';
 
 /** Base sizes for the previews: each option shows its own size, whatever the app runs with now. */
 const PREVIEW_TITLE = 22;
@@ -28,13 +29,13 @@ export default function TextSize() {
     } catch (e) {
       // Development builds can't reload this way; the size applies on the next start.
       setBusy(false);
-      Alert.alert('Saved', `The new text size will apply the next time you open the app. ${friendlyError(e)}`);
+      Alert.alert(t("Saved"), t("The new text size will apply the next time you open the app. {0}", [friendlyError(e)]));
     }
   }
 
   return (
     <Screen>
-      <Body>Choose how big the words in KumustaCheck are. Pick the one that is easiest to read.</Body>
+      <Body>{t("Choose how big the words in KumustaCheck are. Pick the one that is easiest to read.")}</Body>
 
       <View style={{ gap: space.md }} accessibilityRole="radiogroup">
         {TEXT_SIZES.map((s) => {
@@ -45,7 +46,7 @@ export default function TextSize() {
               onPress={() => setChoice(s.id)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`${s.label} text`}
+              accessibilityLabel={t("{0} text", [t(s.label)])}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -59,9 +60,9 @@ export default function TextSize() {
             >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontSize: Math.round(PREVIEW_TITLE * s.scale), fontWeight: '800', color: colors.text }}>
-                  {s.label} · {s.tagalog}
+                  {isTagalog ? `${s.tagalog} · ${s.label}` : `${s.label} · ${s.tagalog}`}
                 </Text>
-                <Text style={{ fontSize: Math.round(PREVIEW_BODY * s.scale), color: colors.text }}>Kumusta ka today?</Text>
+                <Text style={{ fontSize: Math.round(PREVIEW_BODY * s.scale), color: colors.text }}>{t("Kumusta ka today?")}</Text>
               </View>
               <Ionicons
                 name={selected ? 'radio-button-on' : 'radio-button-off'}
@@ -74,13 +75,13 @@ export default function TextSize() {
       </View>
 
       <Button
-        title={choice === currentTextSize ? 'This is your text size' : 'Apply'}
+        title={choice === currentTextSize ? t("This is your text size") : t("Apply")}
         icon="text-outline"
         onPress={apply}
         loading={busy}
         disabled={choice === currentTextSize}
       />
-      <Body muted>The app restarts for a moment to use the new size. This setting is just for this phone.</Body>
+      <Body muted>{t("The app restarts for a moment to use the new size. This setting is just for this phone.")}</Body>
     </Screen>
   );
 }

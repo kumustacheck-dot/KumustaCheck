@@ -5,6 +5,7 @@ import { auth } from '../../lib/firebase';
 import { saveProfile } from '../../lib/api';
 import { isValidPhone, toE164 } from '../../lib/phone';
 import { friendlyError } from '../../lib/errors';
+import { t } from '../../lib/i18n';
 
 export default function SignUp() {
   const [name, setName] = useState('');
@@ -16,8 +17,8 @@ export default function SignUp() {
 
   async function onSubmit() {
     setError('');
-    if (!name.trim()) return setError('Please enter your name.');
-    if (!isValidPhone(phone)) return setError('Please enter your mobile number, e.g. 0917 123 4567, so your family can call you.');
+    if (!name.trim()) return setError(t("Please enter your name."));
+    if (!isValidPhone(phone)) return setError(t("Please enter your mobile number, e.g. 0917 123 4567, so your family can call you."));
     setBusy(true);
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
@@ -31,20 +32,20 @@ export default function SignUp() {
 
   return (
     <Screen>
-      <Body muted>Create your account, then start or join your family circle.</Body>
-      <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" placeholder="e.g. Maria Santos" />
+      <Body muted>{t("Create your account, then start or join your family circle.")}</Body>
+      <Field label={t("Your name")} value={name} onChangeText={setName} autoComplete="name" placeholder={t("e.g. Maria Santos")} />
       <Field
-        label="Mobile number"
+        label={t("Mobile number")}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
         placeholder="0917 123 4567"
-        hint="Your family's Call buttons will dial this number."
+        hint={t("Your family's Call buttons will dial this number.")}
       />
       <Field
-        label="Email"
+        label={t("Email")}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -53,16 +54,16 @@ export default function SignUp() {
         textContentType="emailAddress"
       />
       <Field
-        label="Password"
+        label={t("Password")}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
-        hint="At least 6 characters."
+        hint={t("At least 6 characters.")}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Create account" onPress={onSubmit} loading={busy} />
+      <Button title={t("Create account")} onPress={onSubmit} loading={busy} />
     </Screen>
   );
 }

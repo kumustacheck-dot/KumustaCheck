@@ -12,11 +12,12 @@ import { friendlyError } from '../lib/errors';
 import { DAY_NAMES, MAX_SCHEDULES, describeDays, isValidSchedule } from '../lib/schedules';
 import { colors, font, radius, space } from '../lib/theme';
 import type { LocationSchedule } from '../lib/types';
+import { t } from '../lib/i18n';
 
 const PRESETS: { label: string; days: number[]; start: string; end: string }[] = [
-  { label: 'School run', days: [1, 2, 3, 4, 5], start: '06:30', end: '08:00' },
-  { label: 'Commute home', days: [1, 2, 3, 4, 5], start: '17:00', end: '19:30' },
-  { label: 'Weekend errands', days: [0, 6], start: '09:00', end: '12:00' },
+  { label: t("School run"), days: [1, 2, 3, 4, 5], start: '06:30', end: '08:00' },
+  { label: t("Commute home"), days: [1, 2, 3, 4, 5], start: '17:00', end: '19:30' },
+  { label: t("Weekend errands"), days: [0, 6], start: '09:00', end: '12:00' },
 ];
 
 function newId() {
@@ -37,8 +38,8 @@ export default function LocationSchedules() {
       <Screen>
         <LockedFeature
           feature="customSharingSchedules"
-          title="Location schedules"
-          description="Share your location automatically at set times, like the school run or your commute home, and nowhere else."
+          title={t("Location schedules")}
+          description={t("Share your location automatically at set times, like the school run or your commute home, and nowhere else.")}
         />
       </Screen>
     );
@@ -52,9 +53,9 @@ export default function LocationSchedules() {
         const ok = await enableScheduledSharing();
         if (!ok) {
           Alert.alert(
-            'Allow location "all the time"',
-            'Location schedules need background location access. Choose "Allow all the time" in your phone settings, then try again.',
-            [{ text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => Linking.openSettings() }],
+            t("Allow location \"all the time\""),
+            t("Location schedules need background location access. Choose \"Allow all the time\" in your phone settings, then try again."),
+            [{ text: t("Not now"), style: 'cancel' }, { text: t("Open settings"), onPress: () => Linking.openSettings() }],
           );
           return false;
         }
@@ -80,9 +81,9 @@ export default function LocationSchedules() {
   }
 
   function remove(s: LocationSchedule) {
-    Alert.alert(`Delete "${s.label}"?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => save(schedules.filter((x) => x.id !== s.id)) },
+    Alert.alert(t("Delete \"{0}\"?", [s.label]), undefined, [
+      { text: t("Cancel"), style: 'cancel' },
+      { text: t("Delete"), style: 'destructive', onPress: () => save(schedules.filter((x) => x.id !== s.id)) },
     ]);
   }
 
@@ -91,8 +92,8 @@ export default function LocationSchedules() {
       setEditing({ ...editing, days: editing.days.includes(d) ? editing.days.filter((x) => x !== d) : [...editing.days, d].sort() });
     return (
       <Screen>
-        <Field label="Name" value={editing.label} onChangeText={(label) => setEditing({ ...editing, label })} placeholder="e.g. School run" maxLength={30} />
-        <Text style={styles.label}>Days</Text>
+        <Field label={t("Name")} value={editing.label} onChangeText={(label) => setEditing({ ...editing, label })} placeholder={t("e.g. School run")} maxLength={30} />
+        <Text style={styles.label}>{t("Days")}</Text>
         <Row style={{ flexWrap: 'wrap', gap: space.sm }}>
           {DAY_NAMES.map((name, d) => {
             const on = editing.days.includes(d);
@@ -118,11 +119,11 @@ export default function LocationSchedules() {
             );
           })}
         </Row>
-        <TimeField label="Start sharing at" value={editing.start} onChange={(start) => setEditing({ ...editing, start })} />
-        <TimeField label="Stop sharing at" value={editing.end} onChange={(end) => setEditing({ ...editing, end })} />
+        <TimeField label={t("Start sharing at")} value={editing.start} onChange={(start) => setEditing({ ...editing, start })} />
+        <TimeField label={t("Stop sharing at")} value={editing.end} onChange={(end) => setEditing({ ...editing, end })} />
         <ErrorText>{error}</ErrorText>
-        <Button title="Save schedule" onPress={saveEditing} loading={busy} />
-        <Button title="Cancel" variant="ghost" onPress={() => { setEditing(null); setError(''); }} />
+        <Button title={t("Save schedule")} onPress={saveEditing} loading={busy} />
+        <Button title={t("Cancel")} variant="ghost" onPress={() => { setEditing(null); setError(''); }} />
       </Screen>
     );
   }
@@ -130,12 +131,11 @@ export default function LocationSchedules() {
   return (
     <Screen>
       <Body muted>
-        Your family sees your live location only during these times. Outside them, nothing is shared. Your phone shows a
-        notification while schedules are on.
+        {t("Your family sees your live location only during these times. Outside them, nothing is shared. Your phone shows a notification while schedules are on.")}
       </Body>
       {schedules.length === 0 && (
         <Card>
-          <Text style={styles.heading}>Quick start</Text>
+          <Text style={styles.heading}>{t("Quick start")}</Text>
           {PRESETS.map((p) => (
             <Pressable key={p.label} onPress={() => setEditing({ id: newId(), ...p })} accessibilityRole="button">
               <Row style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -161,10 +161,10 @@ export default function LocationSchedules() {
                 {describeDays(s.days)} · {formatTime(s.start)}–{formatTime(s.end)}
               </Text>
             </View>
-            <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={`Edit ${s.label}`} hitSlop={10}>
+            <Pressable onPress={() => setEditing(s)} accessibilityRole="button" accessibilityLabel={t("Edit {0}", [s.label])} hitSlop={10}>
               <Ionicons name="create-outline" size={24} color={colors.primary} />
             </Pressable>
-            <Pressable onPress={() => remove(s)} accessibilityRole="button" accessibilityLabel={`Delete ${s.label}`} hitSlop={10}>
+            <Pressable onPress={() => remove(s)} accessibilityRole="button" accessibilityLabel={t("Delete {0}", [s.label])} hitSlop={10}>
               <Ionicons name="trash-outline" size={24} color={colors.danger} />
             </Pressable>
           </Row>
@@ -173,7 +173,7 @@ export default function LocationSchedules() {
       <ErrorText>{error}</ErrorText>
       {schedules.length < MAX_SCHEDULES && (
         <Button
-          title="Add a schedule"
+          title={t("Add a schedule")}
           icon="add"
           variant={schedules.length === 0 ? 'secondary' : 'primary'}
           onPress={() => setEditing({ id: newId(), label: '', days: [1, 2, 3, 4, 5], start: '07:00', end: '08:00' })}

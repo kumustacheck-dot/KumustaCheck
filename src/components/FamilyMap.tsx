@@ -10,6 +10,7 @@ import { usePlaceName } from '../lib/placeName';
 import { colors, font, radius, space } from '../lib/theme';
 import type { GeoPoint, Member } from '../lib/types';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
 
@@ -34,13 +35,13 @@ export function familyPins(members: Member[], now: number): MapPin[] {
 /** One member's location: name, place ("Malate, Manila"), when, and their status. Opens in Maps. */
 function PinRow({ pin: p, myUid }: { pin: MapPin; myUid: string }) {
   const place = usePlaceName(p.point);
-  const when = p.live ? `Live · ${relativeTime(p.at) || 'now'}` : `Shared ${relativeTime(p.at) || 'just now'}`;
-  const name = p.member.uid === myUid ? 'You' : p.member.displayName;
+  const when = p.live ? t("Live · {0}", [relativeTime(p.at) || 'now']) : t("Shared {0}", [relativeTime(p.at) || 'just now']);
+  const name = p.member.uid === myUid ? t("You") : p.member.displayName;
   return (
     <Pressable
       onPress={() => Linking.openURL(mapsUrl(p.point.latitude, p.point.longitude))}
       accessibilityRole="link"
-      accessibilityLabel={`${p.member.displayName}${place ? `, near ${place}` : ''}, ${p.live ? 'sharing live' : `shared ${relativeTime(p.at)}`}. Open in Maps`}
+      accessibilityLabel={t("{0}{1}, {2}. Open in Maps", [p.member.displayName, place ? `, near ${place}` : '', p.live ? 'sharing live' : `shared ${relativeTime(p.at)}`])}
     >
       <Row style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm, alignItems: 'flex-start' }}>
         <MemberAvatar member={p.member} size={36} />
@@ -73,8 +74,8 @@ export function FamilyMap({ pins, myUid, height = 260 }: { pins: MapPin[]; myUid
   if (!mapsEnabled) {
     return (
       <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryHalo }}>
-        <Text style={styles.heading}>Family locations</Text>
-        <FamilyPinList pins={pins} myUid={myUid} emptyText="No one has shared a location yet." />
+        <Text style={styles.heading}>{t("Family locations")}</Text>
+        <FamilyPinList pins={pins} myUid={myUid} emptyText={t("No one has shared a location yet.")} />
       </View>
     );
   }
@@ -109,14 +110,14 @@ function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string;
           pins[0] ? { ...pins[0].point, latitudeDelta: 0.05, longitudeDelta: 0.05 } : MANILA
         }
         toolbarEnabled={false}
-        accessibilityLabel={`Family map with ${pins.length} ${pins.length === 1 ? 'person' : 'people'}`}
+        accessibilityLabel={t("Family map with {0} {1}", [pins.length, pins.length === 1 ? 'person' : 'people'])}
       >
         {pins.map((p) => (
           <Marker
             key={p.member.uid}
             coordinate={{ latitude: p.point.latitude, longitude: p.point.longitude }}
-            title={p.member.uid === myUid ? 'You' : p.member.displayName}
-            description={p.live ? `Live · ${relativeTime(p.at) || 'now'}` : `Shared ${relativeTime(p.at)}`}
+            title={p.member.uid === myUid ? t("You") : p.member.displayName}
+            description={p.live ? t("Live · {0}", [relativeTime(p.at) || 'now']) : t("Shared {0}", [relativeTime(p.at)])}
           >
             <View style={{ alignItems: 'center' }}>
               <View
@@ -153,7 +154,7 @@ function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string;
                 </View>
                 <View>
                   <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text }}>
-                    {p.member.uid === myUid ? 'You' : p.member.displayName.split(' ')[0]}
+                    {p.member.uid === myUid ? t("You") : p.member.displayName.split(' ')[0]}
                   </Text>
                   <Text style={{ fontSize: fs(10), color: p.live ? colors.primary : colors.textMuted }}>
                     {p.live ? 'live' : relativeTime(p.at)}

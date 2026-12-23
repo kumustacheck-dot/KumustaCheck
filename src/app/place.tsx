@@ -14,8 +14,9 @@ import { mapsEnabled } from '../lib/maps';
 import { getCurrentLocation } from '../lib/location';
 import { searchAddress, type AddressMatch } from '../lib/placeName';
 import { colors, font, radius, space } from '../lib/theme';
+import { t } from '../lib/i18n';
 
-const PRESETS = ['Home', 'School', 'Work'];
+const PRESETS = [t("Home"), t("School"), t("Work")];
 const RADII = [100, 150, 300];
 
 /** Add a saved place for Safe Arrival: search an address, use where you are, or tap the map. */
@@ -53,20 +54,20 @@ export default function AddPlace() {
       if (loc) {
         setPoint({ latitude: loc.latitude, longitude: loc.longitude });
         setMapKey((k) => k + 1);
-      } else setError('Location unavailable. Please allow location access in your phone settings.');
+      } else setError(t("Location unavailable. Please allow location access in your phone settings."));
     } finally {
       setLocating(false);
     }
   }
 
   async function search() {
-    if (!address.trim()) return setError('Type an address or landmark to search.');
+    if (!address.trim()) return setError(t("Type an address or landmark to search."));
     setSearching(true);
     setError('');
     setMatches(null);
     try {
       const found = await searchAddress(address);
-      if (found === 'no-permission') setError('Please allow location access so the phone can look up addresses.');
+      if (found === 'no-permission') setError(t("Please allow location access so the phone can look up addresses."));
       else setMatches(found);
     } catch (e) {
       setError(friendlyError(e));
@@ -82,8 +83,8 @@ export default function AddPlace() {
   }
 
   async function save() {
-    if (!name.trim()) return setError('Please name this place.');
-    if (!point) return setError('Search an address or use where you are now to set where this place is.');
+    if (!name.trim()) return setError(t("Please name this place."));
+    if (!point) return setError(t("Search an address or use where you are now to set where this place is."));
     setBusy(true);
     try {
       await savePlace(circle.id, me.uid, { name, latitude: point.latitude, longitude: point.longitude, radius: radiusM });
@@ -96,35 +97,35 @@ export default function AddPlace() {
 
   return (
     <Screen>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Home" maxLength={40} />
+      <Field label={t("Name")} value={name} onChangeText={setName} placeholder={t("e.g. Home")} maxLength={40} />
       <Row style={{ gap: space.sm }}>
         {PRESETS.map((p) => (
           <Chip key={p} label={p} selected={name === p} onPress={() => setName(p)} />
         ))}
       </Row>
 
-      <Text style={styles.label}>Where is it?</Text>
+      <Text style={styles.label}>{t("Where is it?")}</Text>
       <Row style={{ gap: space.sm, alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <Field
-            label="Search an address or landmark"
+            label={t("Search an address or landmark")}
             value={address}
             onChangeText={setAddress}
-            placeholder="e.g. UP Diliman, Quezon City"
+            placeholder={t("e.g. UP Diliman, Quezon City")}
             returnKeyType="search"
             onSubmitEditing={search}
             maxLength={120}
           />
         </View>
-        <Button title="Search" icon="search" variant="secondary" onPress={search} loading={searching} style={{ paddingHorizontal: space.md }} />
+        <Button title={t("Search")} icon="search" variant="secondary" onPress={search} loading={searching} style={{ paddingHorizontal: space.md }} />
       </Row>
-      {matches && matches.length === 0 && <Body muted>No places found. Try adding the city, e.g. "Marikina".</Body>}
+      {matches && matches.length === 0 && <Body muted>{t("No places found. Try adding the city, e.g. \"Marikina\".")}</Body>}
       {matches?.map((m) => (
         <Pressable
           key={`${m.latitude},${m.longitude}`}
           onPress={() => pick(m)}
           accessibilityRole="button"
-          accessibilityLabel={`Use ${m.label}`}
+          accessibilityLabel={t("Use {0}", [m.label])}
           style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
@@ -138,7 +139,7 @@ export default function AddPlace() {
         >
           <Ionicons name="location-outline" size={22} color={colors.primary} />
           <Text style={[styles.body, { flex: 1 }]}>{m.label}</Text>
-          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Use</Text>
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{t("Use")}</Text>
         </Pressable>
       ))}
 
@@ -146,22 +147,22 @@ export default function AddPlace() {
         <View style={{ gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryHalo }}>
           {point ? (
             <>
-              <Body muted>The place will be saved here:</Body>
+              <Body muted>{t("The place will be saved here:")}</Body>
               <PlaceText point={point} />
               <Pressable onPress={() => Linking.openURL(mapsUrl(point.latitude, point.longitude))} accessibilityRole="link">
                 <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
-                  {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)} · Check in Maps
+                  {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)} {t("· Check in Maps")}
                 </Text>
               </Pressable>
             </>
           ) : (
-            <Body muted>Finding your location…</Body>
+            <Body muted>{t("Finding your location…")}</Body>
           )}
-          <Button title="Use where I am now" icon="navigate" variant="secondary" onPress={useHere} loading={locating} />
+          <Button title={t("Use where I am now")} icon="navigate" variant="secondary" onPress={useHere} loading={locating} />
         </View>
       ) : (
         <>
-          <Body muted>Starts at your current location. Search above, or tap the map to move the pin.</Body>
+          <Body muted>{t("Starts at your current location. Search above, or tap the map to move the pin.")}</Body>
           <View style={{ height: 260, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
             {point ? (
               <MapView
@@ -169,29 +170,29 @@ export default function AddPlace() {
                 style={{ flex: 1 }}
                 initialRegion={{ ...point, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
                 onPress={(e) => setPoint(e.nativeEvent.coordinate)}
-                accessibilityLabel="Map. Tap to set the place"
+                accessibilityLabel={t("Map. Tap to set the place")}
               >
                 <Marker coordinate={point} draggable onDragEnd={(e) => setPoint(e.nativeEvent.coordinate)} />
                 <MapCircle center={point} radius={radiusM} strokeColor={colors.primary} fillColor="rgba(46,125,50,0.15)" />
               </MapView>
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
-                <Body muted>Finding your location…</Body>
+                <Body muted>{t("Finding your location…")}</Body>
               </View>
             )}
           </View>
-          {point && <PlaceText point={point} prefix="Pin is near " />}
+          {point && <PlaceText point={point} prefix={t("Pin is near ")} />}
         </>
       )}
 
-      <Text style={styles.label}>Arrival area</Text>
+      <Text style={styles.label}>{t("Arrival area")}</Text>
       <Row style={{ gap: space.sm }}>
         {RADII.map((r) => (
           <Chip key={r} label={`${r} m`} selected={radiusM === r} onPress={() => setRadiusM(r)} />
         ))}
       </Row>
       <ErrorText>{error}</ErrorText>
-      <Button title="Save place" onPress={save} loading={busy} />
+      <Button title={t("Save place")} onPress={save} loading={busy} />
     </Screen>
   );
 }

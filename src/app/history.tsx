@@ -9,6 +9,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { CheckIn } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { t } from '../lib/i18n';
 
 export default function History() {
   const { circle, me, members } = useCircle();
@@ -66,7 +67,7 @@ export default function History() {
               }}
             >
               <Text style={{ fontSize: font.body, fontWeight: '600', color: selected ? colors.white : colors.primaryDark }}>
-                {m.uid === me.uid ? 'Me' : m.displayName}
+                {m.uid === me.uid ? t("Me") : m.displayName}
               </Text>
             </Pressable>
           );
@@ -76,11 +77,11 @@ export default function History() {
       {checkins.loading ? (
         <Loading />
       ) : checkins.error ? (
-        <EmptyState icon="cloud-offline-outline" title="Couldn't load history" body={checkins.error.message} />
+        <EmptyState icon="cloud-offline-outline" title={t("Couldn't load history")} body={checkins.error.message} />
       ) : (
         <Card>
           <Heading>
-            {person?.uid === me.uid ? 'You' : person?.displayName} checked in {okCount} of the last {days} days
+            {person?.uid === me.uid ? t("You") : person?.displayName} {t("checked in")}{' '}{okCount} {t("of the last")}{' '}{days} days
           </Heading>
           {rows.map(({ date, checkIn }) => (
             <Row key={date} style={{ paddingVertical: space.sm }}>
@@ -93,13 +94,13 @@ export default function History() {
               <Text style={styles.hint}>
                 {checkIn?.at
                   ? checkIn.at.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-                  : 'No check-in'}
+                  : t("No check-in")}
               </Text>
             </Row>
           ))}
         </Card>
       )}
-      {days === 7 && <Body muted>The Free plan shows the last 7 days. Paid plans show 30 days.</Body>}
+      {days === 7 && <Body muted>{t("The Free plan shows the last 7 days. Paid plans show 30 days.")}</Body>}
     </Screen>
   );
 }

@@ -22,6 +22,7 @@ import type { PlanId } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { LocationRequest, Member } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { t } from '../../lib/i18n';
 
 /** Current time, refreshed every 30 seconds (live sharing expiry, "x min ago"). */
 function useNow() {
@@ -35,11 +36,11 @@ function useNow() {
 
 /** Caption under the family map or list. */
 function locationHint(total: number, live: number) {
-  if (total === 0) return 'No one is sharing a location right now.';
-  const open = mapsEnabled ? 'Tap a pin for details' : 'Tap a name to open their location in Maps';
+  if (total === 0) return t("No one is sharing a location right now.");
+  const open = mapsEnabled ? t("Tap a pin for details") : t("Tap a name to open their location in Maps");
   if (live === 0) return `${open}.`;
-  const others = total > live ? ' · others show their last shared location' : '';
-  return `${live} sharing live${others}. ${open}.`;
+  const others = total > live ? t(" · others show their last shared location") : '';
+  return t("{0} sharing live{1}. {2}.", [live, others, open]);
 }
 
 export default function LocationScreen() {
@@ -67,9 +68,9 @@ export default function LocationScreen() {
     try {
       await requestLocation(circle.id, me, target);
       setAsking(false);
-      Alert.alert('Request sent', `${target.displayName} will be asked to share their location.`);
+      Alert.alert(t("Request sent"), t("{0} will be asked to share their location.", [target.displayName]));
     } catch (e) {
-      Alert.alert('Could not send request', friendlyError(e));
+      Alert.alert(t("Could not send request"), friendlyError(e));
     }
   }
 
@@ -78,11 +79,11 @@ export default function LocationScreen() {
       let loc = null;
       if (accept) {
         loc = await getCurrentLocation();
-        if (!loc) return Alert.alert('Location unavailable', 'Please allow location access in your phone settings and try again.');
+        if (!loc) return Alert.alert(t("Location unavailable"), t("Please allow location access in your phone settings and try again."));
       }
       await answerLocationRequest(circle.id, req.id, me, loc);
     } catch (e) {
-      Alert.alert('Could not respond', friendlyError(e));
+      Alert.alert(t("Could not respond"), friendlyError(e));
     }
   }
 
@@ -92,13 +93,13 @@ export default function LocationScreen() {
       const ok = await startLiveSharing(circle.id, me.uid, hours);
       if (!ok) {
         Alert.alert(
-          'Allow location "all the time"',
-          'Live location needs background location access. Choose "Allow all the time" in your phone settings, then try again.',
-          [{ text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => Linking.openSettings() }],
+          t("Allow location \"all the time\""),
+          t("Live location needs background location access. Choose \"Allow all the time\" in your phone settings, then try again."),
+          [{ text: t("Not now"), style: 'cancel' }, { text: t("Open settings"), onPress: () => Linking.openSettings() }],
         );
       }
     } catch (e) {
-      Alert.alert('Could not start live location', friendlyError(e));
+      Alert.alert(t("Could not start live location"), friendlyError(e));
     } finally {
       setLiveBusy(false);
     }
@@ -107,23 +108,23 @@ export default function LocationScreen() {
   function confirmStopSharing() {
     const hasSchedules = (me.locationSchedules?.length ?? 0) > 0;
     Alert.alert(
-      'Stop sharing your location?',
-      'Your family will no longer see where you are' +
-        (myLive ? ', and live location turns off' : '') +
+      t("Stop sharing your location?"),
+      t("Your family will no longer see where you are") +
+        (myLive ? t(", and live location turns off") : '') +
         (hasSchedules ? '. Your location schedules will be turned off too' : '') +
         ". We'll let them know you stopped. You can share again anytime.",
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t("Cancel"), style: 'cancel' },
         {
-          text: 'Stop sharing',
+          text: t("Stop sharing"),
           style: 'destructive',
           onPress: async () => {
             setStopping(true);
             try {
               await stopAllLocationSharing(circle.id, me);
-              Alert.alert('Location sharing stopped', 'Your family has been told.');
+              Alert.alert(t("Location sharing stopped"), t("Your family has been told."));
             } catch (e) {
-              Alert.alert('Could not stop sharing', friendlyError(e));
+              Alert.alert(t("Could not stop sharing"), friendlyError(e));
             } finally {
               setStopping(false);
             }
@@ -138,7 +139,7 @@ export default function LocationScreen() {
       if (!on) {
         setLiveBusy(true);
         stopLiveSharing(circle.id, me, circle.plan)
-          .catch((e) => Alert.alert('Could not stop', friendlyError(e)))
+          .catch((e) => Alert.alert(t("Could not stop"), friendlyError(e)))
           .finally(() => setLiveBusy(false));
         return;
       }
@@ -153,15 +154,15 @@ export default function LocationScreen() {
   }
 
   const liveUntilText = !myLive
-    ? 'Share for a set time, or until you turn it off'
+    ? t("Share for a set time, or until you turn it off")
     : isOpenEndedLive(liveUntil)
-      ? 'Visible until you turn it off · tap to stop'
-      : `Visible until ${new Date(liveUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · tap to stop`;
+      ? t("Visible until you turn it off · tap to stop")
+      : t("Visible until {0} · tap to stop", [new Date(liveUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })]);
 
   const schedules = can('customSharingSchedules') ? me.locationSchedules ?? [] : [];
   const scheduleText =
     schedules.length === 0
-      ? 'Share automatically at set times'
+      ? t("Share automatically at set times")
       : schedules.map((s) => `${s.label} (${describeDays(s.days)})`).join(' · ');
 
   return (
@@ -179,25 +180,25 @@ export default function LocationScreen() {
       ) : (
         <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primaryHalo }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={styles.heading}>Last shared locations</Text>
-            <Pressable onPress={() => guard('liveLocation', () => {})} accessibilityRole="button" accessibilityLabel="Live family map, Family Plus">
+            <Text style={styles.heading}>{t("Last shared locations")}</Text>
+            <Pressable onPress={() => guard('liveLocation', () => {})} accessibilityRole="button" accessibilityLabel={t("Live family map, Family Plus")}>
               <Row style={{ gap: 4 }}>
                 <Ionicons name="map-outline" size={18} color={colors.primaryDark} />
                 <PlanBadge plan="plus" />
               </Row>
             </Pressable>
           </Row>
-          <FamilyPinList pins={pins} myUid={me.uid} emptyText="No one has shared a location yet." />
+          <FamilyPinList pins={pins} myUid={me.uid} emptyText={t("No one has shared a location yet.")} />
         </Card>
       )}
 
       {incoming.map((r) => (
         <Card key={r.id} style={{ borderColor: colors.primary, borderWidth: 2 }}>
-          <Text style={[styles.body, { fontWeight: '700' }]}>{r.fromName} asked for your location</Text>
-          <Body muted>Sent {relativeTime(r.createdAt?.toDate())}. Your location is sent once and not tracked.</Body>
+          <Text style={[styles.body, { fontWeight: '700' }]}>{r.fromName} {t("asked for your location")}</Text>
+          <Body muted>{t("Sent")}{' '}{relativeTime(r.createdAt?.toDate())}. Your location is sent once and not tracked.</Body>
           <Row>
-            <Button title="Decline" variant="secondary" onPress={() => respond(r, false)} style={{ flex: 1 }} />
-            <Button title="Share" icon="navigate" onPress={() => respond(r, true)} style={{ flex: 1 }} />
+            <Button title={t("Decline")} variant="secondary" onPress={() => respond(r, false)} style={{ flex: 1 }} />
+            <Button title={t("Share")} icon="navigate" onPress={() => respond(r, true)} style={{ flex: 1 }} />
           </Row>
         </Card>
       ))}
@@ -205,7 +206,7 @@ export default function LocationScreen() {
       <Pressable
         onPress={() => router.push('/status')}
         accessibilityRole="button"
-        accessibilityLabel={myStatus ? `My status: ${statusLabel(myStatus)}. Change` : 'Tell your family where you are or where you are going'}
+        accessibilityLabel={myStatus ? t("My status: {0}. Change", [statusLabel(myStatus)]) : t("Tell your family where you are or where you are going")}
         style={({ pressed }) => [
           {
             flexDirection: 'row',
@@ -223,10 +224,10 @@ export default function LocationScreen() {
         <Ionicons name={myStatus?.kind === 'heading' ? 'navigate-outline' : 'flag-outline'} size={24} color={colors.primaryDark} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>
-            {myStatus ? statusLabel(myStatus) : 'Where are you? Where are you going?'}
+            {myStatus ? statusLabel(myStatus) : t("Where are you? Where are you going?")}
           </Text>
           <Text style={styles.hint}>
-            {myStatus ? `${relativeTime(myStatus.at?.toDate()) || 'Just now'} · tap to change` : 'Tell your family in words, e.g. "At School" or "Heading home"'}
+            {myStatus ? t("{0} · tap to change", [relativeTime(myStatus.at?.toDate()) || 'Just now']) : t("Tell your family in words, e.g. \"At School\" or \"Heading home\"")}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.primaryDark} />
@@ -234,13 +235,13 @@ export default function LocationScreen() {
 
       <Row>
         <Button
-          title="Send my location"
+          title={t("Send my location")}
           icon="navigate"
           onPress={() => router.push('/share-location')}
           style={{ flex: 1, paddingHorizontal: space.sm }}
         />
         <Button
-          title="Ask for location"
+          title={t("Ask for location")}
           variant="secondary"
           onPress={() => guard('onDemandLocation', () => setAsking((a) => !a))}
           style={{ flex: 1, paddingHorizontal: space.sm }}
@@ -249,7 +250,7 @@ export default function LocationScreen() {
 
       {isSharingLocation(me, now) && (
         <Button
-          title={stopping ? 'Stopping…' : 'Stop sharing my location'}
+          title={stopping ? t("Stopping…") : t("Stop sharing my location")}
           icon="eye-off-outline"
           variant="dangerOutline"
           onPress={confirmStopSharing}
@@ -259,17 +260,17 @@ export default function LocationScreen() {
 
       {asking && (
         <Card>
-          <Text style={styles.heading}>Whose location?</Text>
-          {others.length === 0 && <Body muted>Invite family members first.</Body>}
+          <Text style={styles.heading}>{t("Whose location?")}</Text>
+          {others.length === 0 && <Body muted>{t("Invite family members first.")}</Body>}
           {others.map((m) => (
             <Row key={m.uid} style={{ paddingVertical: space.xs }}>
               <MemberAvatar member={m} size={36} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.body, { fontWeight: '700' }]}>{m.displayName}</Text>
-                {!m.allowLocationRequests && <Text style={styles.hint}>Hasn't turned on location requests</Text>}
+                {!m.allowLocationRequests && <Text style={styles.hint}>{t("Hasn't turned on location requests")}</Text>}
               </View>
               <Button
-                title="Ask"
+                title={t("Ask")}
                 variant="secondary"
                 onPress={() => ask(m)}
                 disabled={!m.allowLocationRequests}
@@ -282,20 +283,20 @@ export default function LocationScreen() {
 
       {outgoing.length > 0 && (
         <Card>
-          <Text style={styles.heading}>My requests</Text>
+          <Text style={styles.heading}>{t("My requests")}</Text>
           {outgoing.map((r) => (
             <Row key={r.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.body}>{r.toName}</Text>
-                {r.status === 'shared' && <PlaceText point={r.location} prefix="Near " />}
+                {r.status === 'shared' && <PlaceText point={r.location} prefix={t("Near ")} />}
               </View>
               {r.status === 'shared' && r.location ? (
                 <Pressable onPress={() => Linking.openURL(mapsUrl(r.location!.latitude, r.location!.longitude))} accessibilityRole="link">
-                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Shared · Open map</Text>
+                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{t("Shared · Open map")}</Text>
                 </Pressable>
               ) : (
                 <Text style={[styles.hint, r.status === 'declined' && { color: colors.call }]}>
-                  {r.status === 'declined' ? 'Declined' : 'Waiting…'}
+                  {r.status === 'declined' ? t("Declined") : t("Waiting…")}
                 </Text>
               )}
             </Row>
@@ -304,23 +305,23 @@ export default function LocationScreen() {
       )}
 
       <Card style={{ gap: 0 }}>
-        <Text style={[styles.heading, { marginBottom: space.sm }]}>My sharing settings</Text>
-        <SettingRow icon="location-outline" title="Share only when I tap" plan="free" subtitle="Free · your choice every time" value disabled />
+        <Text style={[styles.heading, { marginBottom: space.sm }]}>{t("My sharing settings")}</Text>
+        <SettingRow icon="location-outline" title={t("Share only when I tap")} plan="free" subtitle={t("Free · your choice every time")} value disabled />
         <SettingRow
           icon="chatbox-outline"
-          title="Allow requests"
+          title={t("Allow requests")}
           plan="basic"
-          subtitle="Family must ask; you approve each one"
+          subtitle={t("Family must ask; you approve each one")}
           value={!!me.allowLocationRequests && can('onDemandLocation')}
           onChange={(v) =>
             guard('onDemandLocation', () =>
-              updateMyMember(circle.id, me.uid, { allowLocationRequests: v }).catch((e) => Alert.alert('Could not save', friendlyError(e))),
+              updateMyMember(circle.id, me.uid, { allowLocationRequests: v }).catch((e) => Alert.alert(t("Could not save"), friendlyError(e))),
             )
           }
         />
         <SettingRow
           icon="pulse-outline"
-          title="Live location"
+          title={t("Live location")}
           plan="plus"
           subtitle={liveUntilText}
           value={myLive && can('liveLocation')}
@@ -330,11 +331,11 @@ export default function LocationScreen() {
         <Pressable
           onPress={() => guard('customSharingSchedules', () => router.push('/location-schedules'))}
           accessibilityRole="button"
-          accessibilityLabel="Location schedules, Family Premium. Share automatically at set times"
+          accessibilityLabel={t("Location schedules, Family Premium. Share automatically at set times")}
         >
           <SettingRow
             icon="time-outline"
-            title="Location schedules"
+            title={t("Location schedules")}
             plan="premium"
             subtitle={scheduleText}
             chevron
@@ -343,15 +344,14 @@ export default function LocationScreen() {
         <Pressable
           onPress={() => guard('safeArrival', () => router.push('/safe-arrival'))}
           accessibilityRole="button"
-          accessibilityLabel="Safe Arrival, Family Plus. Tell family when you reach a place"
+          accessibilityLabel={t("Safe Arrival, Family Plus. Tell family when you reach a place")}
         >
-          <SettingRow icon="flag-outline" title="Safe Arrival" plan="plus" subtitle="Tell family when you reach a place" chevron />
+          <SettingRow icon="flag-outline" title={t("Safe Arrival")} plan="plus" subtitle={t("Tell family when you reach a place")} chevron />
         </Pressable>
       </Card>
 
       <Text style={{ fontSize: font.small, color: colors.textMuted, marginBottom: space.md }}>
-        You control what you share and with whom. Your location is only shared when you tap, approve a request, turn on live
-        location, start a Safe Arrival trip, or during the schedules you set.
+        {t("You control what you share and with whom. Your location is only shared when you tap, approve a request, turn on live location, start a Safe Arrival trip, or during the schedules you set.")}
       </Text>
 
       <LiveDurationPicker visible={choosingLive} onChoose={chooseLive} onCancel={() => setChoosingLive(false)} />
@@ -360,10 +360,10 @@ export default function LocationScreen() {
 }
 
 const LIVE_CHOICES: { label: string; hours: number | null }[] = [
-  { label: '1 hour', hours: 1 },
-  { label: '4 hours', hours: 4 },
-  { label: '24 hours', hours: 24 },
-  { label: 'Until I turn it off', hours: null },
+  { label: t("1 hour"), hours: 1 },
+  { label: t("4 hours"), hours: 4 },
+  { label: t("24 hours"), hours: 24 },
+  { label: t("Until I turn it off"), hours: null },
 ];
 
 /** "Share live location" choices: a set number of hours, or until the member turns it off. */
@@ -380,13 +380,13 @@ function LiveDurationPicker({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Pressable
         onPress={onCancel}
-        accessibilityLabel="Cancel"
+        accessibilityLabel={t("Cancel")}
         style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: space.lg }}
       >
         {/* Inner Pressable stops taps on the card from closing it. */}
         <Pressable onPress={() => {}} style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm }}>
-          <Text style={styles.heading}>Share live location</Text>
-          <Body muted>Your family will see where you are for as long as you choose. You can stop anytime.</Body>
+          <Text style={styles.heading}>{t("Share live location")}</Text>
+          <Body muted>{t("Your family will see where you are for as long as you choose. You can stop anytime.")}</Body>
           <View style={{ gap: space.sm, marginTop: space.sm }}>
             {LIVE_CHOICES.map((c) => (
               <Button
@@ -397,7 +397,7 @@ function LiveDurationPicker({
                 onPress={() => onChoose(c.hours)}
               />
             ))}
-            <Button title="Cancel" variant="ghost" onPress={onCancel} />
+            <Button title={t("Cancel")} variant="ghost" onPress={onCancel} />
           </View>
         </Pressable>
       </Pressable>

@@ -6,6 +6,7 @@ import { Body, Button, ErrorText, Field, Screen } from '../../components/ui';
 import { auth } from '../../lib/firebase';
 import { friendlyError } from '../../lib/errors';
 import { toE164 } from '../../lib/phone';
+import { t } from '../../lib/i18n';
 
 export default function PhoneSignIn() {
   const [phone, setPhone] = useState('');
@@ -53,9 +54,9 @@ export default function PhoneSignIn() {
       <Stack.Screen options={{ headerLeft: () => <BackButton onPress={onBack} /> }} />
       {!confirmation ? (
         <>
-          <Body muted>We'll send a 6-digit code by SMS to confirm it's you.</Body>
+          <Body muted>{t("We'll send a 6-digit code by SMS to confirm it's you.")}</Body>
           <Field
-            label="Mobile number"
+            label={t("Mobile number")}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
@@ -64,13 +65,13 @@ export default function PhoneSignIn() {
             placeholder="0917 123 4567"
           />
           <ErrorText>{error}</ErrorText>
-          <Button title="Send code" onPress={sendCode} loading={busy} disabled={phone.trim().length < 10} />
+          <Button title={t("Send code")} onPress={sendCode} loading={busy} disabled={phone.trim().length < 10} />
         </>
       ) : (
         <>
-          <Body muted>Enter the code we sent to {toE164(phone)}.</Body>
+          <Body muted>{t("Enter the code we sent to")}{' '}{toE164(phone)}.</Body>
           <Field
-            label="6-digit code"
+            label={t("6-digit code")}
             value={code}
             onChangeText={setCode}
             keyboardType="number-pad"
@@ -79,8 +80,8 @@ export default function PhoneSignIn() {
             maxLength={6}
           />
           <ErrorText>{error}</ErrorText>
-          <Button title="Confirm" onPress={confirmCode} loading={busy} disabled={code.trim().length !== 6} />
-          <Button title="Use a different number" variant="ghost" onPress={onBack} />
+          <Button title={t("Confirm")} onPress={confirmCode} loading={busy} disabled={code.trim().length !== 6} />
+          <Button title={t("Use a different number")} variant="ghost" onPress={onBack} />
         </>
       )}
     </Screen>

@@ -15,6 +15,7 @@ import { useOtaUpdates } from '../lib/otaUpdates';
 import '../lib/background';
 import '../lib/sweep';
 import { colors, font } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 configureGoogleSignIn();
 // Keep the native (green) splash up until the intro video's first frame is ready.
@@ -59,11 +60,11 @@ function RootNavigator() {
       <SplashVideo
         finished={introDone}
         onFinish={() => setIntroDone(true)}
-        label={circleLoading ? 'Getting your family circle ready…' : undefined}
+        label={circleLoading ? t("Getting your family circle ready…") : undefined}
       />
     );
   }
-  if (circleLoading) return <Splash label="Getting your family circle ready…" />;
+  if (circleLoading) return <Splash label={t("Getting your family circle ready…")} />;
 
   return (
     <Stack
@@ -83,14 +84,14 @@ function RootNavigator() {
 
       <Stack.Protected guard={signedIn && !inCircle}>
         {/* onboarding/index sets its own Back: Sign-In is the screen before it, so Back signs out. */}
-        <Stack.Screen name="onboarding/index" options={{ title: 'Set up your circle' }} />
+        <Stack.Screen name="onboarding/index" options={{ title: t("Set up your circle") }} />
         <Stack.Screen
           name="onboarding/create"
-          options={{ title: 'Create a Family Circle', headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
+          options={{ title: t("Create a Family Circle"), headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
         />
         <Stack.Screen
           name="onboarding/join"
-          options={{ title: 'Join via Invitation Code', headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
+          options={{ title: t("Join via Invitation Code"), headerLeft: () => <BackButton onPress={backToOnboardingStart} /> }}
         />
       </Stack.Protected>
 
@@ -99,45 +100,46 @@ function RootNavigator() {
         <Stack.Screen
           name="sos"
           options={{
-            title: 'One-Tap SOS',
+            title: t("One-Tap SOS"),
             presentation: 'fullScreenModal',
             headerStyle: { backgroundColor: colors.dangerSoft },
           }}
         />
-        <Stack.Screen name="routines" options={{ title: 'Routine Checklist' }} />
+        <Stack.Screen name="routines" options={{ title: t("Routine Checklist") }} />
         <Stack.Screen
           name="compose"
           options={({ route }) => {
             const mode = (route.params as { mode?: string } | undefined)?.mode;
             return {
-              title: mode === 'photo' ? 'Share a photo' : mode === 'voice' ? 'Voice message' : 'Share an update',
+              title: mode === 'photo' ? t("Share a photo") : mode === 'voice' ? t("Voice message") : t("Share an update"),
               presentation: 'modal',
             };
           }}
         />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="more" options={{ title: 'More' }} />
-        <Stack.Screen name="post/[id]" options={{ title: 'Update' }} />
-        <Stack.Screen name="calendar" options={{ title: 'Family Calendar' }} />
-        <Stack.Screen name="event" options={{ title: 'Calendar event', presentation: 'modal' }} />
-        <Stack.Screen name="settings/check-in-time" options={{ title: 'Check-in time' }} />
-        <Stack.Screen name="settings/members" options={{ title: 'Family circle' }} />
-        <Stack.Screen name="settings/plan" options={{ title: 'Choose a Plan' }} />
-        <Stack.Screen name="settings/profile" options={{ title: 'My profile' }} />
-        <Stack.Screen name="settings/text-size" options={{ title: 'Text size' }} />
-        <Stack.Screen name="settings/background" options={{ title: 'Keep alerts working' }} />
-        <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
-        <Stack.Screen name="history" options={{ title: 'Check-in history' }} />
-        <Stack.Screen name="pulse" options={{ title: 'Family Pulse' }} />
-        <Stack.Screen name="safe-arrival" options={{ title: 'Safe Arrival' }} />
-        <Stack.Screen name="place" options={{ title: 'Add a place', presentation: 'modal' }} />
-        <Stack.Screen name="status" options={{ title: 'My status', presentation: 'modal' }} />
-        <Stack.Screen name="share-location" options={{ title: 'Send my location', presentation: 'modal' }} />
-        <Stack.Screen name="voice-check-in" options={{ title: 'Check in by voice', presentation: 'modal' }} />
-        <Stack.Screen name="location-schedules" options={{ title: 'Location schedules' }} />
-        <Stack.Screen name="settings/sms" options={{ title: 'SMS alerts' }} />
-        <Stack.Screen name="reports" options={{ title: 'Activity reports' }} />
-        <Stack.Screen name="support" options={{ title: 'Help & support' }} />
+        <Stack.Screen name="notifications" options={{ title: t("Notifications") }} />
+        <Stack.Screen name="more" options={{ title: t("More") }} />
+        <Stack.Screen name="post/[id]" options={{ title: t("Update") }} />
+        <Stack.Screen name="calendar" options={{ title: t("Family Calendar") }} />
+        <Stack.Screen name="event" options={{ title: t("Calendar event"), presentation: 'modal' }} />
+        <Stack.Screen name="settings/check-in-time" options={{ title: t("Check-in time") }} />
+        <Stack.Screen name="settings/members" options={{ title: t("Family circle") }} />
+        <Stack.Screen name="settings/plan" options={{ title: t("Choose a Plan") }} />
+        <Stack.Screen name="settings/profile" options={{ title: t("My profile") }} />
+        <Stack.Screen name="settings/text-size" options={{ title: t("Text size") }} />
+        <Stack.Screen name="settings/language" options={{ title: 'Language · Wika' }} />
+        <Stack.Screen name="settings/background" options={{ title: t("Keep alerts working") }} />
+        <Stack.Screen name="settings/privacy" options={{ title: t("Privacy") }} />
+        <Stack.Screen name="history" options={{ title: t("Check-in history") }} />
+        <Stack.Screen name="pulse" options={{ title: t("Family Pulse") }} />
+        <Stack.Screen name="safe-arrival" options={{ title: t("Safe Arrival") }} />
+        <Stack.Screen name="place" options={{ title: t("Add a place"), presentation: 'modal' }} />
+        <Stack.Screen name="status" options={{ title: t("My status"), presentation: 'modal' }} />
+        <Stack.Screen name="share-location" options={{ title: t("Send my location"), presentation: 'modal' }} />
+        <Stack.Screen name="voice-check-in" options={{ title: t("Check in by voice"), presentation: 'modal' }} />
+        <Stack.Screen name="location-schedules" options={{ title: t("Location schedules") }} />
+        <Stack.Screen name="settings/sms" options={{ title: t("SMS alerts") }} />
+        <Stack.Screen name="reports" options={{ title: t("Activity reports") }} />
+        <Stack.Screen name="support" options={{ title: t("Help & support") }} />
       </Stack.Protected>
     </Stack>
   );

@@ -1,5 +1,6 @@
 import { localDate, parseTime } from './dates';
 import type { Member } from './types';
+import { t } from './i18n';
 
 /**
  * Minutes after a member's check-in time before the family is alerted.
@@ -37,8 +38,8 @@ export function checkInStatus(member: Member, now: Date = new Date()): CheckInSt
 }
 
 export const STATUS_LABEL: Record<CheckInStatus, string> = {
-  ok: "I'm Okay today",
-  waiting: 'Not yet time to check in',
-  late: 'Check-in is due',
-  missed: 'Missed check-in',
+  ok: t("I'm Okay today"),
+  waiting: t("Not yet time to check in"),
+  late: t("Check-in is due"),
+  missed: t("Missed check-in"),
 };

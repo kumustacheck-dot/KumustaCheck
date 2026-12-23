@@ -18,9 +18,10 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, CalendarEvent, Post, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 /** Card title with an optional "See all" link on the right. */
-function CardHeader({ icon, title, badge, linkLabel = 'See all', href }: {
+function CardHeader({ icon, title, badge, linkLabel = t("See all"), href }: {
   icon: IconName;
   title: string;
   badge?: ReactNode;
@@ -56,11 +57,11 @@ export function AlertsCard() {
     <Card>
       <CardHeader
         icon="notifications-outline"
-        title={unread ? `Alerts & activity (${unread} new)` : 'Alerts & activity'}
+        title={unread ? t("Alerts & activity ({0} new)", [unread]) : t("Alerts & activity")}
         href="/notifications"
       />
       {!items.loading && items.data.length === 0 && (
-        <Body muted>Check-ins, missed check-ins, SOS alerts and family news will show up here.</Body>
+        <Body muted>{t("Check-ins, missed check-ins, SOS alerts and family news will show up here.")}</Body>
       )}
       {items.data.map((n) => {
         const look = NOTICE_LOOK[n.type] ?? NOTICE_LOOK.circle;
@@ -69,7 +70,7 @@ export function AlertsCard() {
             key={n.id}
             onPress={() => router.push((n.url || '/notifications') as Href)}
             accessibilityRole="button"
-            accessibilityLabel={`${n.read ? '' : 'New. '}${n.title}. ${n.body}`}
+            accessibilityLabel={`${n.read ? '' : t("New. ")}${n.title}. ${n.body}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
           >
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -101,24 +102,24 @@ export function OnTheWayCard() {
     enabled ? query(collection(db, 'circles', circle.id, 'trips'), orderBy('startedAt', 'desc'), limit(20)) : null,
     `home-trips:${circle.id}:${enabled}`,
   );
-  const active = trips.data.filter((t) => t.status === 'active');
+  const active = trips.data.filter((trip) => trip.status === 'active');
   if (!enabled || active.length === 0) return null;
 
   return (
     <Card>
-      <CardHeader icon="car-outline" title="On the way" badge={<FeatureBadge feature="safeArrival" />} href="/safe-arrival" />
-      {active.map((t) => {
-        const member = members.find((m) => m.uid === t.uid) ?? { uid: t.uid, displayName: t.displayName };
+      <CardHeader icon="car-outline" title={t("On the way")} badge={<FeatureBadge feature="safeArrival" />} href="/safe-arrival" />
+      {active.map((trip) => {
+        const member = members.find((m) => m.uid === trip.uid) ?? { uid: trip.uid, displayName: trip.displayName };
         return (
-          <Row key={t.id} style={{ paddingVertical: space.xs }}>
+          <Row key={trip.id} style={{ paddingVertical: space.xs }}>
             <MemberAvatar member={member} size={36} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>
-                {t.displayName} → {t.destinationName}
+                {trip.displayName} → {trip.destinationName}
               </Text>
               <Text style={styles.hint}>
-                Started {relativeTime(t.startedAt?.toDate())}
-                {t.expectedBy ? ` · expected by ${t.expectedBy.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}
+                {t("Started")}{' '}{relativeTime(trip.startedAt?.toDate())}
+                {trip.expectedBy ? t(" · expected by {0}", [trip.expectedBy.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })]) : ''}
               </Text>
             </View>
           </Row>
@@ -129,9 +130,9 @@ export function OnTheWayCard() {
 }
 
 function postSummary(p: Post): string {
-  if (p.type === 'photo') return p.text ? `📷 ${p.text}` : '📷 Shared a photo';
-  if (p.type === 'voice') return '🎙️ Sent a voice message';
-  if (p.type === 'location') return p.text ? `📍 ${p.text}` : '📍 Shared their location';
+  if (p.type === 'photo') return p.text ? `📷 ${p.text}` : t("📷 Shared a photo");
+  if (p.type === 'voice') return t("🎙️ Sent a voice message");
+  if (p.type === 'location') return p.text ? `📍 ${p.text}` : t("📍 Shared their location");
   return p.text;
 }
 
@@ -145,10 +146,10 @@ export function LatestUpdatesCard() {
 
   return (
     <Card>
-      <CardHeader icon="newspaper-outline" title="Family updates" href="/feed" />
+      <CardHeader icon="newspaper-outline" title={t("Family updates")} href="/feed" />
       {!posts.loading && posts.data.length === 0 && (
         <Pressable onPress={() => router.push({ pathname: '/compose', params: { mode: 'text' } })} accessibilityRole="button">
-          <Body style={{ color: colors.primaryDark, fontWeight: '600' }}>+ Share the first update with your family</Body>
+          <Body style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("+ Share the first update with your family")}</Body>
         </Pressable>
       )}
       {posts.data.map((p) => {
@@ -196,8 +197,8 @@ export function ComingUpCard({ today }: { today: string }) {
 
   return (
     <Card>
-      <CardHeader icon="calendar-outline" title="Coming up" badge={<FeatureBadge feature="familyCalendar" />} href="/calendar" />
-      {!events.loading && next.length === 0 && <Body muted>Nothing on the family calendar in the next 30 days.</Body>}
+      <CardHeader icon="calendar-outline" title={t("Coming up")} badge={<FeatureBadge feature="familyCalendar" />} href="/calendar" />
+      {!events.loading && next.length === 0 && <Body muted>{t("Nothing on the family calendar in the next 30 days.")}</Body>}
       {next.map(({ event, date }) => {
         const d = new Date(`${date}T00:00:00`);
         return (
@@ -211,8 +212,8 @@ export function ComingUpCard({ today }: { today: string }) {
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '700' }]}>{event.title}</Text>
               <Text style={styles.hint}>
-                {event.kind === 'milestone' ? 'Milestone · ' : ''}
-                {event.time ? formatTime(event.time) : 'All day'}
+                {event.kind === 'milestone' ? t("Milestone · ") : ''}
+                {event.time ? formatTime(event.time) : t("All day")}
               </Text>
             </View>
           </Row>
@@ -230,14 +231,14 @@ interface Tile {
 }
 
 const TILES: Tile[] = [
-  { title: 'Family updates', icon: 'newspaper-outline', href: '/feed' },
-  { title: 'Location', icon: 'location-outline', href: '/location' },
-  { title: 'Check-in history', icon: 'time-outline', href: '/history' },
-  { title: 'Routines', icon: 'list-outline', href: '/routines' },
-  { title: 'Calendar', icon: 'calendar-outline', href: '/calendar', feature: 'familyCalendar' },
-  { title: 'Safe Arrival', icon: 'car-outline', href: '/safe-arrival', feature: 'safeArrival' },
-  { title: 'Family Pulse', icon: 'pulse-outline', href: '/pulse', feature: 'familyPulse' },
-  { title: 'Reports', icon: 'bar-chart-outline', href: '/reports', feature: 'activityReports' },
+  { title: t("Family updates"), icon: 'newspaper-outline', href: '/feed' },
+  { title: t("Location"), icon: 'location-outline', href: '/location' },
+  { title: t("Check-in history"), icon: 'time-outline', href: '/history' },
+  { title: t("Routines"), icon: 'list-outline', href: '/routines' },
+  { title: t("Calendar"), icon: 'calendar-outline', href: '/calendar', feature: 'familyCalendar' },
+  { title: t("Safe Arrival"), icon: 'car-outline', href: '/safe-arrival', feature: 'safeArrival' },
+  { title: t("Family Pulse"), icon: 'pulse-outline', href: '/pulse', feature: 'familyPulse' },
+  { title: t("Reports"), icon: 'bar-chart-outline', href: '/reports', feature: 'activityReports' },
 ];
 
 /** Shortcuts to every feature, with the plan label on the paid ones. */
@@ -245,17 +246,17 @@ export function FeatureGrid() {
   const { can, guard } = useFeatureGate();
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={styles.heading}>Everything in KumustaCheck</Text>
+      <Text style={styles.heading}>{t("Everything in KumustaCheck")}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {TILES.map((t) => {
-          const locked = t.feature != null && !can(t.feature);
-          const open = () => router.push(t.href);
+        {TILES.map((tile) => {
+          const locked = tile.feature != null && !can(tile.feature);
+          const open = () => router.push(tile.href);
           return (
             <Pressable
-              key={t.title}
-              onPress={() => (t.feature ? guard(t.feature, open) : open())}
+              key={tile.title}
+              onPress={() => (tile.feature ? guard(tile.feature, open) : open())}
               accessibilityRole="button"
-              accessibilityLabel={`${t.title}${locked ? ', locked' : ''}`}
+              accessibilityLabel={`${tile.title}${locked ? t(", locked") : ''}`}
               style={({ pressed }) => ({
                 flexBasis: '48%',
                 flexGrow: 1,
@@ -270,10 +271,10 @@ export function FeatureGrid() {
               })}
             >
               <Row style={{ justifyContent: 'space-between' }}>
-                <Ionicons name={locked ? 'lock-closed-outline' : t.icon} size={26} color={locked ? colors.textMuted : colors.primary} />
-                {t.feature && <FeatureBadge feature={t.feature} />}
+                <Ionicons name={locked ? 'lock-closed-outline' : tile.icon} size={26} color={locked ? colors.textMuted : colors.primary} />
+                {tile.feature && <FeatureBadge feature={tile.feature} />}
               </Row>
-              <Text style={[styles.body, { fontWeight: '700', color: locked ? colors.textMuted : colors.text }]}>{t.title}</Text>
+              <Text style={[styles.body, { fontWeight: '700', color: locked ? colors.textMuted : colors.text }]}>{tile.title}</Text>
             </Pressable>
           );
         })}

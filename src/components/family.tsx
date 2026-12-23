@@ -17,16 +17,17 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { Member, Post } from '../lib/types';
 import { useCircle } from '../context/SessionContext';
 import { useMomentMedia } from '../lib/media';
+import { t } from '../lib/i18n';
 
 export { avatarColor, MemberAvatar } from './ui';
 
 /** Orange "Call" pill used for missed check-ins and SOS. */
-export function CallButton({ member, label = 'Call' }: { member: Member; label?: string }) {
+export function CallButton({ member, label = t("Call") }: { member: Member; label?: string }) {
   return (
     <Pressable
       onPress={() => callMember(member)}
       accessibilityRole="button"
-      accessibilityLabel={`Call ${member.displayName}`}
+      accessibilityLabel={t("Call {0}", [member.displayName])}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -50,7 +51,7 @@ export function CallIconButton({ member }: { member: Member }) {
     <Pressable
       onPress={() => callMember(member)}
       accessibilityRole="button"
-      accessibilityLabel={`Call ${member.displayName}`}
+      accessibilityLabel={t("Call {0}", [member.displayName])}
       hitSlop={6}
       style={({ pressed }) => ({
         width: 48,
@@ -69,13 +70,13 @@ export function CallIconButton({ member }: { member: Member }) {
 
 function statusDetail(member: Member, status: CheckInStatus, today: string): string {
   if (status === 'ok' && member.lastCheckInAt) {
-    return `Checked in at ${member.lastCheckInAt.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    return t("Checked in at {0}", [member.lastCheckInAt.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })]);
   }
   if (status === 'missed') {
-    const followUp = member.lastFollowUp?.date === today ? ` · ${member.lastFollowUp.byName} checked on them` : '';
-    return `Missed ${formatTime(member.checkInTime)} check-in${followUp}`;
+    const followUp = member.lastFollowUp?.date === today ? t(" · {0} checked on them", [member.lastFollowUp.byName]) : '';
+    return t("Missed {0} check-in{1}", [formatTime(member.checkInTime), followUp]);
   }
-  return `Due by ${formatTime(member.checkInTime)}`;
+  return t("Due by {0}", [formatTime(member.checkInTime)]);
 }
 
 /** "At School · 20 min ago" / "Heading to Lola's house", when the member has a recent status. */
@@ -98,22 +99,22 @@ export function StatusLine({ member }: { member: Member }) {
 export function MemberStatusRow({ member, isMe, today }: { member: Member; isMe?: boolean; today: string }) {
   const status = checkInStatus(member);
   const detail = statusDetail(member, status, today);
-  const label = status === 'ok' ? 'Safe' : status === 'missed' ? 'Missed' : 'Pending';
+  const label = status === 'ok' ? t("Safe") : status === 'missed' ? t("Missed") : t("Pending");
   const name = nameOf(member);
   const feeling = feelingById(todaysFeeling(member)?.id);
-  const feelingText = feeling ? ` Feeling ${feeling.label.toLowerCase()} today.` : '';
+  const feelingText = feeling ? t(" Feeling {0} today.", [feeling.label.toLowerCase()]) : '';
   return (
     <Row style={{ paddingVertical: space.sm }}>
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1 }}
         accessible
-        accessibilityLabel={`${name}${isMe ? ' (you)' : ''}: ${label}. ${detail}.${feelingText}`}
+        accessibilityLabel={`${name}${isMe ? t(" (you)") : ''}: ${label}. ${detail}.${feelingText}`}
       >
         <MemberAvatar member={{ uid: member.uid, displayName: name }} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.body, { fontWeight: '700' }]}>
             {name}
-            {isMe ? ' (you)' : ''}
+            {isMe ? t(" (you)") : ''}
             {feeling ? ` ${feeling.emoji}` : ''}
           </Text>
           <Text style={[styles.hint, status === 'missed' && { color: colors.call, fontWeight: '600' }]}>{detail}</Text>
@@ -123,13 +124,13 @@ export function MemberStatusRow({ member, isMe, today }: { member: Member; isMe?
       {status === 'ok' ? (
         <Row style={{ gap: 4 }}>
           <Ionicons name="checkmark" size={20} color={colors.primary} />
-          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>Safe</Text>
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{t("Safe")}</Text>
         </Row>
       ) : status === 'missed' && !isMe ? (
         <CallButton member={member} />
       ) : (
         <Text style={{ color: colors.textMuted, fontSize: font.small, fontWeight: '600' }}>
-          {status === 'missed' ? 'Missed' : 'Pending'}
+          {status === 'missed' ? t("Missed") : t("Pending")}
         </Text>
       )}
     </Row>
@@ -164,7 +165,7 @@ export function VoicePlayer({ url, durationMs }: { url: string; durationMs?: num
       <Pressable
         onPress={toggle}
         accessibilityRole="button"
-        accessibilityLabel={status.playing ? 'Pause voice message' : 'Play voice message'}
+        accessibilityLabel={status.playing ? t("Pause voice message") : t("Play voice message")}
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
       >
         <Ionicons name={status.playing ? 'pause' : 'play'} size={22} color={colors.white} />
@@ -194,7 +195,7 @@ function MomentPhoto({ post, onError }: { post: Post; onError: () => void }) {
   const { uri, failed } = useMomentMedia(circle.id, post.id, true);
   const style = { width: '100%' as const, aspectRatio: post.aspectRatio || 4 / 3, borderRadius: radius.md, backgroundColor: colors.primarySoft };
   if (failed) return null;
-  if (!uri) return <View style={style} accessibilityLabel="Loading photo" />;
+  if (!uri) return <View style={style} accessibilityLabel={t("Loading photo")} />;
   return (
     <Image
       source={{ uri }}
@@ -202,7 +203,7 @@ function MomentPhoto({ post, onError }: { post: Post; onError: () => void }) {
       contentFit="cover"
       transition={200}
       onError={onError}
-      accessibilityLabel={`Photo from ${post.authorName}`}
+      accessibilityLabel={t("Photo from {0}", [post.authorName])}
     />
   );
 }
@@ -210,8 +211,8 @@ function MomentPhoto({ post, onError }: { post: Post; onError: () => void }) {
 function MomentVoice({ post }: { post: Post }) {
   const { circle } = useCircle();
   const { uri, failed } = useMomentMedia(circle.id, post.id, true);
-  if (failed) return <Text style={styles.hint}>This voice message couldn't be loaded.</Text>;
-  if (!uri) return <Text style={styles.hint}>Loading voice message…</Text>;
+  if (failed) return <Text style={styles.hint}>{t("This voice message couldn't be loaded.")}</Text>;
+  if (!uri) return <Text style={styles.hint}>{t("Loading voice message…")}</Text>;
   return <VoicePlayer url={uri} durationMs={post.durationMs} />;
 }
 
@@ -236,15 +237,15 @@ export function PostCard({
   const mine = post.authorId === myUid;
   const when = post.createdAt
     ? post.createdAt.toDate().toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-    : 'Sending…';
+    : t("Sending…");
   const hearts = Object.keys(post.reactions ?? {}).length;
   const hearted = !!post.reactions?.[myUid];
   const comments = post.commentCount ?? 0;
 
   function confirmDelete() {
-    Alert.alert('Delete this post?', 'Your family will no longer see it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
+    Alert.alert(t("Delete this post?"), t("Your family will no longer see it."), [
+      { text: t("Cancel"), style: 'cancel' },
+      { text: t("Delete"), style: 'destructive', onPress: onDelete },
     ]);
   }
 
@@ -257,7 +258,7 @@ export function PostCard({
           <Text style={styles.hint}>{relativeTime(post.createdAt?.toDate()) || when}</Text>
         </View>
         {mine && (
-          <Pressable onPress={confirmDelete} accessibilityRole="button" accessibilityLabel="Delete post" hitSlop={12}>
+          <Pressable onPress={confirmDelete} accessibilityRole="button" accessibilityLabel={t("Delete post")} hitSlop={12}>
             <Ionicons name="trash-outline" size={22} color={colors.textMuted} />
           </Pressable>
         )}
@@ -271,7 +272,7 @@ export function PostCard({
       {post.type === 'voice' && post.hasMedia && <MomentVoice post={post} />}
 
       {post.type === 'location' && post.location && (
-        <LocationLink point={post.location} title="Shared location" who={post.authorName} />
+        <LocationLink point={post.location} title={t("Shared location")} who={post.authorName} />
       )}
 
       {canReact && (
@@ -280,7 +281,7 @@ export function PostCard({
             onPress={() => onHeart(!hearted)}
             accessibilityRole="button"
             accessibilityState={{ selected: hearted }}
-            accessibilityLabel={`${hearted ? 'Remove heart' : 'Heart'}. ${hearts} hearts`}
+            accessibilityLabel={t("{0}. {1} hearts", [hearted ? 'Remove heart' : 'Heart', hearts])}
             hitSlop={10}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
           >
@@ -290,7 +291,7 @@ export function PostCard({
           <Pressable
             onPress={onOpen ?? (() => router.push({ pathname: '/post/[id]', params: { id: post.id } }))}
             accessibilityRole="button"
-            accessibilityLabel={`${comments} comments. Tap to view and comment`}
+            accessibilityLabel={t("{0} comments. Tap to view and comment", [comments])}
             hitSlop={10}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
           >

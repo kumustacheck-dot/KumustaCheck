@@ -13,6 +13,7 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { Member, Routine } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { fs } from '../lib/textSize';
+import { t } from '../lib/i18n';
 
 export default function Routines() {
   const { circle, me, members } = useCircle();
@@ -28,12 +29,11 @@ export default function Routines() {
   return (
     <Screen>
       <Body muted>
-        Shared daily routines, like meals or medicine. Add a time to remind the person every day. Your family is notified
-        when an item is done.
+        {t("Shared daily routines, like meals or medicine. Add a time to remind the person every day. Your family is notified when an item is done.")}
       </Body>
 
       {routines.data.length === 0 && !adding && (
-        <EmptyState icon="list-outline" title="No routines yet" body="Add one, e.g. &quot;Take blood pressure medicine&quot;." />
+        <EmptyState icon="list-outline" title={t("No routines yet")} body={t("Add one, e.g. \"Take blood pressure medicine\".")} />
       )}
 
       {routines.data.map((r) => (
@@ -42,12 +42,12 @@ export default function Routines() {
           routine={r}
           done={r.doneDate === today}
           onToggle={(done) =>
-            setRoutineDone(circle.id, r.id, me, done).catch((e) => Alert.alert('Could not update', friendlyError(e)))
+            setRoutineDone(circle.id, r.id, me, done).catch((e) => Alert.alert(t("Could not update"), friendlyError(e)))
           }
           onDelete={() =>
-            Alert.alert('Delete routine?', r.title, [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Delete', style: 'destructive', onPress: () => deleteRoutine(circle.id, r.id) },
+            Alert.alert(t("Delete routine?"), r.title, [
+              { text: t("Cancel"), style: 'cancel' },
+              { text: t("Delete"), style: 'destructive', onPress: () => deleteRoutine(circle.id, r.id) },
             ])
           }
         />
@@ -56,7 +56,7 @@ export default function Routines() {
       {adding ? (
         <AddRoutine members={members} onDone={() => setAdding(false)} />
       ) : (
-        <Button title="Add a routine" icon="add" variant="secondary" onPress={() => setAdding(true)} />
+        <Button title={t("Add a routine")} icon="add" variant="secondary" onPress={() => setAdding(true)} />
       )}
     </Screen>
   );
@@ -72,10 +72,10 @@ export default function Routines() {
     onToggle: (done: boolean) => void;
     onDelete: () => void;
   }) {
-    const forWho = routine.assigneeName ? `For ${routine.assigneeId === me.uid ? 'you' : routine.assigneeName}` : 'Anyone';
-    const who = routine.time ? `Every day at ${formatTime(routine.time)} · ${forWho}` : forWho;
+    const forWho = routine.assigneeName ? t("For {0}", [routine.assigneeId === me.uid ? 'you' : routine.assigneeName]) : t("Anyone");
+    const who = routine.time ? t("Every day at {0} · {1}", [formatTime(routine.time), forWho]) : forWho;
     const doneBy = done
-      ? `Done by ${routine.doneBy === me.uid ? 'you' : routine.doneByName} ${relativeTime(routine.doneAt?.toDate())}`
+      ? t("Done by {0} {1}", [routine.doneBy === me.uid ? 'you' : routine.doneByName, relativeTime(routine.doneAt?.toDate())])
       : who;
     return (
       <Card style={done ? { backgroundColor: colors.primarySoft, borderColor: colors.primary } : undefined}>
@@ -95,7 +95,7 @@ export default function Routines() {
               <Text style={styles.hint}>{doneBy}</Text>
             </View>
           </Pressable>
-          <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={`Delete ${routine.title}`} hitSlop={12}>
+          <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={t("Delete {0}", [routine.title])} hitSlop={12}>
             <Ionicons name="trash-outline" size={22} color={colors.textMuted} />
           </Pressable>
         </Row>
@@ -114,7 +114,7 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
   const [error, setError] = useState('');
 
   async function save() {
-    if (!title.trim()) return setError('Please describe the routine.');
+    if (!title.trim()) return setError(t("Please describe the routine."));
     setBusy(true);
     try {
       await addRoutine(circle.id, me.uid, title, assignee, timed ? time : null, me.displayName);
@@ -129,20 +129,20 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
 
   return (
     <Card style={{ gap: space.md }}>
-      <Heading>New routine</Heading>
-      <Field label="What needs doing?" value={title} onChangeText={setTitle} placeholder="e.g. Drink medicine" maxLength={120} />
-      <Text style={styles.label}>What kind?</Text>
+      <Heading>{t("New routine")}</Heading>
+      <Field label={t("What needs doing?")} value={title} onChangeText={setTitle} placeholder={t("e.g. Drink medicine")} maxLength={120} />
+      <Text style={styles.label}>{t("What kind?")}</Text>
       <Row style={{ gap: space.sm, alignItems: 'stretch' }}>
         <KindOption
-          title="Checklist only"
-          detail="Tick it when done, e.g. eat lunch"
+          title={t("Checklist only")}
+          detail={t("Tick it when done, e.g. eat lunch")}
           icon="checkbox-outline"
           selected={!timed}
           onPress={() => setTimed(false)}
         />
         <KindOption
-          title="Remind at a time"
-          detail="A daily alarm, e.g. medicine at 9 AM"
+          title={t("Remind at a time")}
+          detail={t("A daily alarm, e.g. medicine at 9 AM")}
           icon="alarm-outline"
           selected={timed}
           onPress={() => setTimed(true)}
@@ -150,17 +150,17 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
       </Row>
       {timed && (
         <TimeField
-          label="Remind every day at"
+          label={t("Remind every day at")}
           value={time}
           onChange={setTime}
-          hint="A reminder pops up at this time every day until it's ticked."
+          hint={t("A reminder pops up at this time every day until it's ticked.")}
         />
       )}
-      <Text style={styles.label}>Who is it for?</Text>
+      <Text style={styles.label}>{t("Who is it for?")}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {options.map((m) => {
           const selected = (assignee?.uid ?? null) === (m?.uid ?? null);
-          const label = m ? (m.uid === me.uid ? 'Me' : m.displayName) : 'Anyone';
+          const label = m ? (m.uid === me.uid ? t("Me") : m.displayName) : t("Anyone");
           return (
             <Pressable
               key={m?.uid ?? 'anyone'}
@@ -188,16 +188,16 @@ function AddRoutine({ members, onDone }: { members: Member[]; onDone: () => void
       {timed && (
         <Body muted>
           {assignee && assignee.uid !== me.uid
-            ? `${assignee.displayName}'s phone will remind them at ${formatTime(time)} every day. They need to open KumustaCheck once to turn it on.`
+            ? t("{0}'s phone will remind them at {1} every day. They need to open KumustaCheck once to turn it on.", [assignee.displayName, formatTime(time)])
             : assignee
-              ? `Your phone will remind you at ${formatTime(time)} every day.`
-              : `Everyone's phone will remind them at ${formatTime(time)} every day.`}
+              ? t("Your phone will remind you at {0} every day.", [formatTime(time)])
+              : t("Everyone's phone will remind them at {0} every day.", [formatTime(time)])}
         </Body>
       )}
       <ErrorText>{error}</ErrorText>
       <Row>
-        <Button title="Cancel" variant="ghost" onPress={onDone} style={{ flex: 1 }} />
-        <Button title="Add" onPress={save} loading={busy} style={{ flex: 1 }} />
+        <Button title={t("Cancel")} variant="ghost" onPress={onDone} style={{ flex: 1 }} />
+        <Button title={t("Add")} onPress={save} loading={busy} style={{ flex: 1 }} />
       </Row>
     </Card>
   );
