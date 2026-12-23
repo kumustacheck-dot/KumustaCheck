@@ -233,13 +233,14 @@ export default function Home() {
           justifyContent: 'center',
           gap: space.sm,
           minHeight: 60,
+          paddingHorizontal: space.md,
           borderRadius: radius.lg,
           backgroundColor: colors.danger,
           opacity: pressed ? 0.85 : 1,
         })}
       >
         <Ionicons name="warning" size={24} color={colors.white} />
-        <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800' }}>{t("SOS – I need help")}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: colors.white, fontSize: font.large, fontWeight: '800', flexShrink: 1 }}>{t("SOS – I need help")}</Text>
       </Pressable>
       <AlertsStatus />
       <View style={{ height: space.md }} />
