@@ -124,6 +124,7 @@ function RootNavigator() {
         <Stack.Screen name="settings/members" options={{ title: 'Family circle' }} />
         <Stack.Screen name="settings/plan" options={{ title: 'Choose a Plan' }} />
         <Stack.Screen name="settings/profile" options={{ title: 'My profile' }} />
+        <Stack.Screen name="settings/text-size" options={{ title: 'Text size' }} />
         <Stack.Screen name="settings/privacy" options={{ title: 'Privacy' }} />
         <Stack.Screen name="history" options={{ title: 'Check-in history' }} />
         <Stack.Screen name="pulse" options={{ title: 'Family Pulse' }} />

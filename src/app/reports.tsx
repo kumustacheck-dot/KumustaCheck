@@ -13,6 +13,7 @@ import { computeReport, formatMinutes, monthLabel, recentMonths, type FamilyRepo
 import { colors, font, radius, space } from '../lib/theme';
 import type { CheckIn, FeelingLog, Post, RoutineLog, SosAlert, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 const pct = (r: number | null) => (r === null ? '—' : `${Math.round(r * 100)}%`);
 const MONTHS_BACK = 12;
@@ -235,7 +236,7 @@ function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCou
     <>
       <Card style={{ alignItems: 'center', gap: 2 }}>
         <Text style={styles.hint}>Family check-in rate</Text>
-        <Text style={{ fontSize: 44, fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
+        <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
         <Text style={styles.hint}>
           {report.checkIns} check-ins · {report.missed} missed
         </Text>
@@ -313,7 +314,7 @@ function MemberView({ r }: { r: MemberReport }) {
       <Card style={{ alignItems: 'center', gap: space.xs }}>
         <MemberAvatar member={{ uid: r.member.uid, displayName: name }} size={56} />
         <Text style={styles.heading}>{name}</Text>
-        <Text style={{ fontSize: 44, fontWeight: '800', color: colors.text }}>{pct(r.rate)}</Text>
+        <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(r.rate)}</Text>
         <Text style={styles.hint}>
           checked in on {r.onTime + r.late} of {r.expected} day{r.expected === 1 ? '' : 's'}
         </Text>
@@ -359,7 +360,7 @@ function MemberView({ r }: { r: MemberReport }) {
                   accessible
                   accessibilityLabel={`${feeling.label}: ${count} days`}
                 >
-                  <Text style={{ fontSize: 18 }}>{feeling.emoji}</Text>
+                  <Text style={{ fontSize: fs(18) }}>{feeling.emoji}</Text>
                   <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>× {count}</Text>
                 </View>
               ))}
@@ -382,7 +383,7 @@ function Stat({ icon, value, label }: { icon: IconName; value: number; label: st
       accessibilityLabel={`${value} ${label}`}
     >
       <Ionicons name={icon} size={20} color={colors.primary} />
-      <Text style={{ fontSize: 24, fontWeight: '800', color: colors.text }}>{value}</Text>
+      <Text style={{ fontSize: fs(24), fontWeight: '800', color: colors.text }}>{value}</Text>
       <Text style={styles.hint}>{label}</Text>
     </View>
   );
@@ -401,7 +402,7 @@ function WeekBars({ weeks }: { weeks: { label: string; rate: number | null; chec
             accessible
             accessibilityLabel={`Days ${w.label}: ${w.rate === null ? 'no check-ins expected' : `${pct(w.rate)}, ${w.checkedIn} of ${w.expected}`}`}
           >
-            <Text style={{ fontSize: 13, color: colors.textMuted, marginBottom: 4 }}>{pct(w.rate)}</Text>
+            <Text style={{ fontSize: fs(13), color: colors.textMuted, marginBottom: 4 }}>{pct(w.rate)}</Text>
             <View
               style={{
                 width: '100%',
@@ -417,7 +418,7 @@ function WeekBars({ weeks }: { weeks: { label: string; rate: number | null; chec
       </View>
       <Row style={{ gap: 2 }}>
         {weeks.map((w) => (
-          <Text key={w.label} style={{ flex: 1, textAlign: 'center', fontSize: 13, color: colors.textMuted }}>
+          <Text key={w.label} style={{ flex: 1, textAlign: 'center', fontSize: fs(13), color: colors.textMuted }}>
             {w.label}
           </Text>
         ))}

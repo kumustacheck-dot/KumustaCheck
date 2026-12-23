@@ -12,6 +12,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { Member, Routine } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 export default function Routines() {
   const { circle, me, members } = useCircle();
@@ -238,7 +239,7 @@ function KindOption({
           {title}
         </Text>
       </Row>
-      <Text style={{ fontSize: 13, color: selected ? colors.white : colors.textMuted }}>{detail}</Text>
+      <Text style={{ fontSize: fs(13), color: selected ? colors.white : colors.textMuted }}>{detail}</Text>
     </Pressable>
   );
 }

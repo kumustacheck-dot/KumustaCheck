@@ -14,6 +14,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { Place, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 function timeOf(d: Date | undefined) {
   return d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -90,7 +91,7 @@ export default function SafeArrival() {
       <View style={{ backgroundColor: colors.primarySoft, borderRadius: radius.lg, paddingVertical: space.lg, alignItems: 'center', gap: space.sm }}>
         <Row style={{ gap: space.md }} accessible={false}>
           <Ionicons name="car-outline" size={52} color={colors.primary} />
-          <Text style={{ color: colors.primary, fontSize: 28, letterSpacing: 4 }}>······</Text>
+          <Text style={{ color: colors.primary, fontSize: fs(28), letterSpacing: 4 }}>······</Text>
           <Ionicons name="location-outline" size={48} color={colors.primary} />
         </Row>
         <Text style={[styles.body, { fontWeight: '600' }]}>Your family is told when you arrive.</Text>

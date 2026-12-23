@@ -17,6 +17,7 @@ import type { Feature } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, CalendarEvent, Post, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 /** Card title with an optional "See all" link on the right. */
 function CardHeader({ icon, title, badge, linkLabel = 'See all', href }: {
@@ -202,7 +203,7 @@ export function ComingUpCard({ today }: { today: string }) {
         return (
           <Row key={`${event.id}-${date}`} style={{ paddingVertical: space.xs }}>
             <View style={{ width: 44, alignItems: 'center' }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted }}>
+              <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textMuted }}>
                 {d.toLocaleDateString([], { month: 'short' }).toUpperCase()}
               </Text>
               <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.text }}>{d.getDate()}</Text>

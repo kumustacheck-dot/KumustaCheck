@@ -13,6 +13,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { CalendarEvent } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MILESTONE = { bg: '#FBE3EC', fg: '#B0417A' };
@@ -159,7 +160,7 @@ function EventRow({ occurrence, showDate }: { occurrence: Occurrence; showDate?:
     >
       {showDate && (
         <View style={{ width: 44, alignItems: 'center' }}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted }}>
+          <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textMuted }}>
             {d.toLocaleDateString([], { month: 'short' }).toUpperCase()}
           </Text>
           <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.text }}>{d.getDate()}</Text>

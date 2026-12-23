@@ -10,6 +10,7 @@ import { CallIconButton, MemberAvatar } from '../../components/family';
 import { friendlyError } from '../../lib/errors';
 import { PLANS } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
+import { fs } from '../../lib/textSize';
 
 export default function Members() {
   const { circle, me, members } = useCircle();
@@ -60,7 +61,7 @@ export default function Members() {
           selectable
           accessibilityLabel={`Invite code: ${circle.inviteCode.split('').join(' ')}`}
           style={{
-            fontSize: 40,
+            fontSize: fs(40),
             fontWeight: '800',
             letterSpacing: 8,
             color: colors.primaryDark,

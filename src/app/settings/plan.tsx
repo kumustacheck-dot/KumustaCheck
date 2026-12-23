@@ -8,6 +8,7 @@ import { setPlan } from '../../lib/api';
 import { friendlyError } from '../../lib/errors';
 import { PLANS, PLAN_ORDER, TRIAL_DAYS, type PlanId } from '../../lib/plans';
 import { colors, font, radius, space } from '../../lib/theme';
+import { fs } from '../../lib/textSize';
 
 /**
  * Screen 10: Choose a Plan. PILOT MODE: there is no payment gateway. Tapping a
@@ -81,12 +82,12 @@ export default function Plans() {
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={[styles.body, { fontWeight: '800' }]}>{plan.name}</Text>
               {current ? (
-                <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12 }}>
+                <Text style={{ color: colors.primary, fontWeight: '800', fontSize: fs(12) }}>
                   {onTrial && id === 'plus' ? `TRIAL · ${trialDaysLeft} DAYS LEFT` : 'CURRENT PLAN'}
                 </Text>
               ) : featured ? (
                 <View style={{ backgroundColor: colors.primary, borderRadius: radius.round, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: 12 }}>{TRIAL_DAYS} DAYS FREE</Text>
+                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: fs(12) }}>{TRIAL_DAYS} DAYS FREE</Text>
                 </View>
               ) : busy === id ? (
                 <Text style={styles.hint}>Switching…</Text>

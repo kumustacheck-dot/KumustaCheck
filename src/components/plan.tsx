@@ -5,6 +5,7 @@ import { Body, Button, Card, Row, styles } from './ui';
 import { useCircle } from '../context/SessionContext';
 import { PLAN_BADGE, hasFeature, planFor, type Feature, type PlanId } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
+import { fs } from '../lib/textSize';
 
 /** Small "BASIC" / "PLUS" / "PREMIUM" label, as on the mockup. */
 export function PlanBadge({ plan, style }: { plan: PlanId; style?: object }) {
@@ -14,7 +15,7 @@ export function PlanBadge({ plan, style }: { plan: PlanId; style?: object }) {
       style={[{ backgroundColor: c.bg, borderRadius: radius.round, paddingHorizontal: 8, paddingVertical: 2 }, style]}
       accessibilityLabel={`${plan} plan`}
     >
-      <Text style={{ color: c.fg, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>{plan.toUpperCase()}</Text>
+      <Text style={{ color: c.fg, fontSize: fs(12), fontWeight: '800', letterSpacing: 0.5 }}>{plan.toUpperCase()}</Text>
     </View>
   );
 }

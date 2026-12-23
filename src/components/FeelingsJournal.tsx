@@ -11,6 +11,7 @@ import { nameOf } from '../lib/names';
 import { colors, font, radius, space } from '../lib/theme';
 import type { FeelingLog } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 type View3 = 'week' | 'month' | 'year';
 
@@ -269,7 +270,7 @@ function WeekRow({ date, log, isToday, future }: { date: string; log?: FeelingLo
         <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.textMuted }}>{fmt(date, { weekday: 'short' })}</Text>
         <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.text }}>{Number(date.slice(8))}</Text>
       </View>
-      <Text style={{ fontSize: 34, lineHeight: 42 }}>{f ? f.emoji : ' '}</Text>
+      <Text style={{ fontSize: fs(34), lineHeight: fs(42) }}>{f ? f.emoji : ' '}</Text>
       <View style={{ flex: 1, justifyContent: 'center', minHeight: 42 }}>
         {f ? (
           <>
@@ -346,8 +347,8 @@ function MonthCalendar({
                   opacity: future ? 0.4 : 1,
                 }}
               >
-                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textMuted }}>{Number(d.slice(8))}</Text>
-                <Text style={{ fontSize: 22, lineHeight: 28 }}>{f ? f.emoji : ''}</Text>
+                <Text style={{ fontSize: fs(12), fontWeight: '700', color: colors.textMuted }}>{Number(d.slice(8))}</Text>
+                <Text style={{ fontSize: fs(22), lineHeight: fs(28) }}>{f ? f.emoji : ''}</Text>
                 {log?.note ? (
                   <View style={{ position: 'absolute', top: 5, right: 5, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary }} />
                 ) : null}
@@ -372,7 +373,7 @@ function DayDetail({ date, log }: { date: string; log?: FeelingLog }) {
       {f && log ? (
         <>
           <Row style={{ gap: space.sm }}>
-            <Text style={{ fontSize: 36 }}>{f.emoji}</Text>
+            <Text style={{ fontSize: fs(36) }}>{f.emoji}</Text>
             <View style={{ flex: 1 }}>
               <Text style={[styles.body, { fontWeight: '800' }]}>
                 {f.label} · {f.tagalog}
@@ -431,8 +432,8 @@ function YearGrid({
             }}
           >
             <Text style={{ fontSize: font.small, fontWeight: '800', color: colors.text }}>{fmt(`${month}-01`, { month: 'short' })}</Text>
-            <Text style={{ fontSize: 30, lineHeight: 38 }}>{top ? top.feeling.emoji : '·'}</Text>
-            <Text style={{ fontSize: 13, color: colors.textMuted }}>
+            <Text style={{ fontSize: fs(30), lineHeight: fs(38) }}>{top ? top.feeling.emoji : '·'}</Text>
+            <Text style={{ fontSize: fs(13), color: colors.textMuted }}>
               {monthLogs.length ? `${monthLogs.length} day${monthLogs.length === 1 ? '' : 's'}` : ' '}
             </Text>
           </Pressable>
@@ -473,7 +474,7 @@ function Summary({
             accessible
             accessibilityLabel={`${feeling.label}: ${count} days`}
           >
-            <Text style={{ fontSize: 18 }}>{feeling.emoji}</Text>
+            <Text style={{ fontSize: fs(18) }}>{feeling.emoji}</Text>
             <Text style={{ fontSize: font.small, fontWeight: '700', color: colors.text }}>× {count}</Text>
           </View>
         ))}

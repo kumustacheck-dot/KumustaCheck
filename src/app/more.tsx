@@ -8,6 +8,7 @@ import { useCircle } from '../context/SessionContext';
 import { formatTime } from '../lib/dates';
 import { formatPhone } from '../lib/phone';
 import { PLANS } from '../lib/plans';
+import { currentTextSize, TEXT_SIZES } from '../lib/textSize';
 import { colors } from '../lib/theme';
 
 function Divider() {
@@ -38,6 +39,13 @@ export default function More() {
         <ListItem icon="calendar-outline" title="Check-in history" onPress={() => router.push('/history')} />
         <Divider />
         <ListItem icon="notifications-outline" title="Notifications" onPress={() => router.push('/notifications')} />
+        <Divider />
+        <ListItem
+          icon="text-outline"
+          title="Text size"
+          subtitle={TEXT_SIZES.find((s) => s.id === currentTextSize)?.label}
+          onPress={() => router.push('/settings/text-size')}
+        />
       </Card>
 
       <Card style={{ paddingVertical: 0 }}>

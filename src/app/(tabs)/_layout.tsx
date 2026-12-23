@@ -16,6 +16,7 @@ import { registerBackgroundSweep, runSweep } from '../../lib/sweep';
 import type { CalendarEvent, Routine } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
 import { colors, font } from '../../lib/theme';
+import { fs } from '../../lib/textSize';
 
 function icon(name: IconName, activeName: IconName) {
   return function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
@@ -121,7 +122,7 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: fs(13), fontWeight: '600' },
         tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,

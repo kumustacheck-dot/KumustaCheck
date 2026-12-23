@@ -16,6 +16,7 @@ import { formatPhone } from '../../lib/phone';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { SmsMessage } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { fs } from '../../lib/textSize';
 
 const KIND_LABEL: Record<SmsMessage['kind'], string> = {
   missed_checkin: 'Missed check-in',
@@ -137,7 +138,7 @@ export default function SmsSettings() {
           >
             <Text style={styles.body}>{sms.text}</Text>
           </View>
-          <Text style={[styles.hint, { fontSize: 13 }]}>
+          <Text style={[styles.hint, { fontSize: fs(13) }]}>
             {KIND_LABEL[sms.kind]} · {sms.status === 'simulated' ? 'Simulated' : sms.status === 'sent' ? 'Sent' : 'Failed'}
           </Text>
         </View>

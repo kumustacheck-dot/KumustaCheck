@@ -22,6 +22,7 @@ import { nameOf } from '../../lib/names';
 import { colors, font, radius, space } from '../../lib/theme';
 import type { FeelingId, FeelingLog, Member } from '../../lib/types';
 import { useLiveQuery } from '../../lib/useLiveQuery';
+import { fs } from '../../lib/textSize';
 
 /**
  * Emotion Tracker: one tap on a big face tells the family how you feel today.
@@ -78,7 +79,7 @@ export default function Feelings() {
           accessible
           accessibilityLabel={`Today you shared: ${mine.label}.`}
         >
-          <Text style={{ fontSize: 34 }}>{mine.emoji}</Text>
+          <Text style={{ fontSize: fs(34) }}>{mine.emoji}</Text>
           <View style={{ flex: 1 }}>
             <Text style={[styles.body, { fontWeight: '700', color: colors.primaryDark }]}>Today you are: {mine.label}</Text>
             <Text style={styles.hint}>
@@ -196,7 +197,7 @@ function FeelingButton({
       {saving ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ height: 64 }} />
       ) : (
-        <Text style={{ fontSize: 56, lineHeight: 66 }}>{feeling.emoji}</Text>
+        <Text style={{ fontSize: fs(56), lineHeight: fs(66) }}>{feeling.emoji}</Text>
       )}
       <Text style={{ fontSize: font.large, fontWeight: '800', color: colors.text }}>{feeling.label}</Text>
       <Text style={{ fontSize: font.small, color: colors.textMuted }}>{feeling.tagalog}</Text>
@@ -224,7 +225,7 @@ function FamilyFeelingRow({ member, isMe }: { member: Member; isMe: boolean }) {
           {f ? `${f.label} · ${f.tagalog}` : "Hasn't shared yet today"}
         </Text>
       </View>
-      {f ? <Text style={{ fontSize: 36 }}>{f.emoji}</Text> : null}
+      {f ? <Text style={{ fontSize: fs(36) }}>{f.emoji}</Text> : null}
       {f?.concern && !isMe ? <CallIconButton member={member} /> : null}
     </Row>
   );

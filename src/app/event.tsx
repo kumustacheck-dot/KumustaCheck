@@ -14,6 +14,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { CalendarEvent } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 /** "Monday, December 14, 2026, 7:00 PM" (or "…, all day"). */
 function whenLabel(ymd: string, time: string | null) {
@@ -106,7 +107,7 @@ function EventForm({ existing, initialDate }: { existing?: CalendarEvent; initia
               <Text style={{ fontSize: font.body, fontWeight: '700', color: selected ? colors.white : colors.primaryDark }}>
                 {k === 'event' ? 'Family activity' : 'Milestone'}
               </Text>
-              <Text style={{ fontSize: 13, color: selected ? colors.white : colors.textMuted }}>
+              <Text style={{ fontSize: fs(13), color: selected ? colors.white : colors.textMuted }}>
                 {k === 'event' ? 'Dinner, check-up, trip' : 'Birthday, anniversary · yearly'}
               </Text>
             </Pressable>

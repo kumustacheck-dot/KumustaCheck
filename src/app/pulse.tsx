@@ -11,6 +11,7 @@ import { type DayResult, computePulse, lastSevenDates } from '../lib/pulse';
 import { colors, font, radius, space } from '../lib/theme';
 import type { CheckIn, Post, RoutineLog, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { fs } from '../lib/textSize';
 
 const DAY_STYLE: Record<DayResult, { color: string; label: string }> = {
   ontime: { color: colors.primary, label: 'On time' },
@@ -150,7 +151,7 @@ function Stat({ icon, color, value, label }: { icon: React.ComponentProps<typeof
       accessibilityLabel={`${value} ${label}`}
     >
       <Ionicons name={icon} size={22} color={color} />
-      <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>{value}</Text>
+      <Text style={{ fontSize: fs(26), fontWeight: '800', color: colors.text }}>{value}</Text>
       <Text style={styles.hint}>{label}</Text>
     </View>
   );

@@ -1,3 +1,5 @@
+import { fs } from './textSize';
+
 // Visual language from the business plan: green "safe" colour scheme, large
 // buttons and plain language, so the app is easy for older family members.
 export const colors = {
@@ -21,12 +23,13 @@ export const colors = {
   white: '#FFFFFF',
 };
 
+/** Text sizes, scaled by the member's Text size setting (Normal / Large / Extra large). */
 export const font = {
-  small: 15,
-  body: 18,
-  large: 22,
-  title: 28,
-  huge: 34,
+  small: fs(15),
+  body: fs(18),
+  large: fs(22),
+  title: fs(28),
+  huge: fs(34),
 };
 
 export const space = {

@@ -9,6 +9,7 @@ import { mapsEnabled } from '../lib/maps';
 import { usePlaceName } from '../lib/placeName';
 import { colors, font, radius, space } from '../lib/theme';
 import type { GeoPoint, Member } from '../lib/types';
+import { fs } from '../lib/textSize';
 
 const MANILA = { latitude: 14.5995, longitude: 120.9842, latitudeDelta: 0.2, longitudeDelta: 0.2 };
 
@@ -142,7 +143,7 @@ function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string;
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: 11 }}>
+                  <Text style={{ color: colors.white, fontWeight: '800', fontSize: fs(11) }}>
                     {p.member.displayName
                       .split(/\s+/)
                       .slice(0, 2)
@@ -151,10 +152,10 @@ function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string;
                   </Text>
                 </View>
                 <View>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.text }}>
+                  <Text style={{ fontSize: fs(12), fontWeight: '800', color: colors.text }}>
                     {p.member.uid === myUid ? 'You' : p.member.displayName.split(' ')[0]}
                   </Text>
-                  <Text style={{ fontSize: 10, color: p.live ? colors.primary : colors.textMuted }}>
+                  <Text style={{ fontSize: fs(10), color: p.live ? colors.primary : colors.textMuted }}>
                     {p.live ? 'live' : relativeTime(p.at)}
                   </Text>
                 </View>
