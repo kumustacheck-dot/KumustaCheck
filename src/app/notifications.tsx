@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, SectionList, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { collection, limit, orderBy, query } from '@react-native-firebase/firestore';
@@ -17,14 +17,24 @@ import { useLiveQuery } from '../lib/useLiveQuery';
 
 const LOOK = NOTICE_LOOK;
 
-function dayLabel(d: Date | undefined): string {
-  if (!d) return 'TODAY';
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return 'TODAY';
+/**
+ * The heading for a day's group: TODAY, YESTERDAY, then the date
+ * ("MON, DEC 21"; the year is added for dates in another year).
+ */
+function dayLabel(d: Date | undefined, now: Date): string {
+  if (!d) return 'TODAY'; // just sent; the server time isn't back yet
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'TODAY';
   if (d.toDateString() === yesterday.toDateString()) return 'YESTERDAY';
-  return 'EARLIER';
+  return d
+    .toLocaleDateString([], {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+    })
+    .toUpperCase();
 }
 
 export default function Notifications() {
@@ -42,28 +52,44 @@ export default function Notifications() {
 
   if (items.loading) return <Loading />;
 
+  const now = new Date();
   const sections: { title: string; data: AppNotification[] }[] = [];
   for (const n of items.data) {
-    const title = dayLabel(n.createdAt?.toDate());
+    const title = dayLabel(n.createdAt?.toDate(), now);
     const last = sections[sections.length - 1];
     if (last?.title === title) last.data.push(n);
     else sections.push({ title, data: [n] });
   }
 
   return (
-    <SectionList
-      sections={sections}
-      keyExtractor={(n) => n.id}
+    <FlatList
+      data={sections}
+      keyExtractor={(s) => s.title}
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ padding: space.md, flexGrow: 1 }}
-      stickySectionHeadersEnabled={false}
-      renderSectionHeader={({ section }) => (
-        <Text style={[styles.hint, { fontWeight: '800', letterSpacing: 0.5, marginTop: space.md, marginBottom: space.xs }]}>
-          {section.title}
-        </Text>
-      )}
-      renderItem={({ item }) => (
-        <NotificationRow item={item} uid={user.uid} subject={members.find((m) => m.uid === item.subjectUid)} />
+      contentContainerStyle={{ padding: space.md, gap: space.md, flexGrow: 1 }}
+      renderItem={({ item: section }) => (
+        // One card per day: the day's heading, then its notifications split by thin lines.
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: colors.border,
+            overflow: 'hidden',
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[styles.hint, { fontWeight: '800', letterSpacing: 0.8, paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs }]}
+          >
+            {section.title}
+          </Text>
+          {section.data.map((n, i) => (
+            <View key={n.id} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.border }}>
+              <NotificationRow item={n} uid={user.uid} subject={members.find((m) => m.uid === n.subjectUid)} />
+            </View>
+          ))}
+        </View>
       )}
       ListEmptyComponent={
         <EmptyState
@@ -104,14 +130,13 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
       onPress={() => item.url && router.push(item.url as never)}
       accessibilityRole={item.url ? 'button' : undefined}
       accessibilityLabel={`${item.read ? '' : 'New. '}${item.title}. ${item.body}. ${time}`}
-      style={{
+      style={({ pressed }) => ({
+        // New ones are tinted until the screen marks them read.
         backgroundColor: item.read ? colors.surface : colors.primarySoft,
-        borderRadius: radius.md,
-        padding: space.md,
-        marginBottom: space.sm,
-        borderWidth: 1,
-        borderColor: colors.border,
-      }}
+        paddingHorizontal: space.md,
+        paddingVertical: space.md - 2,
+        opacity: pressed && item.url ? 0.7 : 1,
+      })}
     >
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
