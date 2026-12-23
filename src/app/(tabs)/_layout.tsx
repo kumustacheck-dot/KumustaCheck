@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import { AppState, Pressable, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
+import { AppState, Pressable, Text, View, type AccessibilityState, type ColorValue, type GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderActions, HeaderMenu } from '../../components/HeaderBell';
@@ -123,7 +123,12 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         // Tab labels stay at one size: five labels have to fit across the phone.
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
+        // A longer name (Tagalog "Mga update") shrinks a little instead of being cut off.
+        tabBarLabel: ({ color, children }) => (
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color, fontSize: 13, fontWeight: '600', paddingHorizontal: 2 }}>
+            {children}
+          </Text>
+        ),
         tabBarStyle: { height: 72 + bottomInset, paddingTop: 6, paddingBottom: bottomInset, backgroundColor: colors.surface },
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: false,

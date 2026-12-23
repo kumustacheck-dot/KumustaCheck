@@ -122,7 +122,7 @@ export function AlertsStatus() {
         <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
         <Text style={[styles.hint, { flex: 1 }]}>
           <Text style={{ color: colors.primary, fontWeight: '800' }}>{t("Alerts are on")}</Text>
-          {lastCheck ? t(" · checked {0}", [relativeTime(lastCheck).replace('Just now', 'just now')]) : ''}
+          {lastCheck ? t(" · checked {0}", [relativeTime(lastCheck).replace(t('Just now'), t('just now'))]) : ''}
         </Text>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </Row>

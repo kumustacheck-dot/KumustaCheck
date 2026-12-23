@@ -162,7 +162,7 @@ export default function Home() {
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={styles.heading}>{t("Family today")}</Text>
           <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
-            {safeCount} of {members.length} safe
+            {t("{0} of {1} safe", [safeCount, members.length])}
           </Text>
         </Row>
         <MemberStatusRow member={me} isMe today={today} />

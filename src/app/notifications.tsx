@@ -14,7 +14,7 @@ import { db } from '../lib/firebase';
 import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, Member } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
-import { t } from '../lib/i18n';
+import { isTagalog, t } from '../lib/i18n';
 
 const LOOK = NOTICE_LOOK;
 
@@ -22,12 +22,20 @@ const LOOK = NOTICE_LOOK;
  * The heading for a day's group: TODAY, YESTERDAY, then the date
  * ("MON, DEC 21"; the year is added for dates in another year).
  */
+const TL_DAYS = ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab'];
+const TL_MONTHS = ['Ene', 'Peb', 'Mar', 'Abr', 'May', 'Hun', 'Hul', 'Ago', 'Set', 'Okt', 'Nob', 'Dis'];
+
 function dayLabel(d: Date | undefined, now: Date): string {
-  if (!d) return 'TODAY'; // just sent; the server time isn't back yet
+  if (!d) return t('Today').toUpperCase(); // just sent; the server time isn't back yet
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (d.toDateString() === now.toDateString()) return 'TODAY';
-  if (d.toDateString() === yesterday.toDateString()) return 'YESTERDAY';
+  if (d.toDateString() === now.toDateString()) return t('Today').toUpperCase();
+  if (d.toDateString() === yesterday.toDateString()) return t('Yesterday').toUpperCase();
+  if (isTagalog) {
+    // Built by hand: the phone's date formatter may not know Tagalog.
+    const year = d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : '';
+    return `${TL_DAYS[d.getDay()]}, ${TL_MONTHS[d.getMonth()]} ${d.getDate()}${year}`.toUpperCase();
+  }
   return d
     .toLocaleDateString([], {
       weekday: 'short',
