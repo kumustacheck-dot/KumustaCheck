@@ -29,7 +29,11 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
 | Nickname ("Lola", "Kuya Ben"), set in My profile: shown to the family, in the Home greeting and used for @mentions | All |
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
-| Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, feature shortcuts | All |
+| Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, then the **SOS** button and **Everything in KumustaCheck** (feature shortcuts), which folds away with **Hide / Show** (remembered on the phone) | All |
+| **Language: English or Tagalog** (☰ menu → Language · Wika): the whole app in Tagalog, including feelings ("Masaya · Happy") and dates. The choice is per phone; notifications sent to others and PDF reports stay in English | All |
+| **Text size** (☰ menu → Text size): Normal, Large or Extra large for the whole app, per phone | All |
+| **Keep alerts working** (☰ menu): a step-by-step battery guide (Battery → Unrestricted, Tecno/Infinix/itel auto-start, lock in recent apps). Home shows "Alerts are on · checked X ago", or an orange card when the guide isn't done or background checks seem paused | All |
+| New-version banner on Home when a newer APK is listed in `latest-apk.json` (see Over-the-air updates) | All |
 | **Emotion Tracker** (Feelings tab): one tap on a big face (Happy, Okay, Grateful, Tired, Sad, Worried, Angry, Sick, each with a Filipino word); an optional note (like a diary line), and the family's feelings today. Sad, Worried, Angry and Sick notify the family and show a **Call** button | All |
 | **Feelings journal**: your own or any family member's feelings in a **Week** (one roomy row per day with the note), **Month** (calendar with a face per day; tap a day to read its note) or **Year** view (12 month cards with the most common feeling), plus a "most often" summary | All |
 | Daily "I'm Okay" check-in with a reminder at each member's own time, check-in history | Free |
@@ -40,7 +44,7 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | **@mentions** on Updates: tap a family member's name to mention them (tap again to remove); the name is highlighted and they get a "mentioned you" notification. Also in photo and voice captions (Basic) and comments (Basic) | Free |
 | Location in words: place names instead of coordinates, an optional note, and an "I'm at / Heading to" status that lasts 12 hours | Free |
 | **Stop sharing my location**: one button turns off every kind of sharing and tells the family | Free |
-| Notifications (bell icon), and the ☰ menu next to it for profile, family circle, plan and settings | Free |
+| Notifications (bell icon), grouped into one card per day (Today, Yesterday, then dates); short messages that use the nickname, or the first name if there is none. The ☰ menu next to the bell opens profile, family circle, plan and settings | Free |
 | Choose a Plan, pilot plan switcher and 30-day trial | — |
 | Kumusta Moments: photos (resized) and voice messages up to 90 s (30 a month; unlimited on Premium) | Basic |
 | Comments and reactions (hearts) | Basic |
@@ -68,20 +72,25 @@ src/app/              Screens (Expo Router: every file is a route)
   onboarding/         Create a Family Circle or Join via Invitation Code (name, phone, check-in time)
   (tabs)/             Home, Updates, Check-in (center heart), Feelings, Location
   more                The ☰ menu screen (opened from the button next to the bell)
-  settings/           Profile (name, nickname, phone), members, check-in time, plan, privacy, SMS
+  settings/           Profile (name, nickname, phone), members, check-in time, plan, privacy, SMS,
+                      text-size, language, background (Keep alerts working)
   sos, notifications, routines, calendar, event, compose, post/[id], history,
   pulse, reports, safe-arrival, place, share-location, status,
   location-schedules, voice-check-in, support
 src/components/       Shared UI (dashboard, family map, SplashVideo (opening video),
                       Splash (loading screen after sign-in), Back button, form fields,
-                      header bell and ☰ menu, mention picker, FeelingsJournal)
+                      header bell and ☰ menu, mention picker, FeelingsJournal,
+                      appHealth: alerts status card and new-version banner)
 src/context/          SessionContext: signed-in user, circle and members (live)
 src/lib/              Firebase and data access (api.ts)
                       notify.ts: inbox + Expo push + simulated SMS
                       sweep.ts: missed check-ins and other scheduled alerts
                       background.ts: live location, Safe Arrival, stop sharing
                       *Reminders.ts: calendar and routine reminders on the phone
-                      feelings.ts: Emotion Tracker; mentions.ts: @mentions; names.ts: nicknames
+                      feelings.ts: Emotion Tracker; mentions.ts: @mentions
+                      names.ts: nicknames and shortName() for notifications
+                      i18n.ts + i18n/tl.ts: English / Tagalog; textSize.ts: text size
+                      localStore.ts: small settings kept on the phone; latestVersion.ts
                       reports.ts: monthly report data; reportPdf.ts: PDF export
                       maps.ts, placeName.ts, memberStatus.ts, otaUpdates.ts, plans.ts, ...
 plugins/              Config plugin for the Android build (Kotlin metadata fix)
@@ -163,7 +172,21 @@ npx eas-cli@latest update --branch preview --environment preview -m "What change
 - The current app version is **1.2.0** (added `expo-video` for the opening video; 1.1.0 added `expo-print` and `expo-sharing` for PDF reports). Updates published now reach only 1.2.0 builds; phones on an older version need the new APK.
 - The native splash (Android's own launch screen) is plain green: `expo-splash-screen` uses the transparent `splash-blank.png` on `#2E7D32`, and the app keeps it up until the video's first frame is ready. Changing it needs a new build.
 - Publishing over a slow connection: `--platform android` uploads only the Android bundle (there is no iOS build).
+- **New-version banner:** `latest-apk.json` at the repo root lists the newest APK (`version`, `url`). The app reads it from GitHub, and when the version is newer than the installed one, Home shows a Download banner ("Later" hides it for that version). After building a new APK, update this file and push it.
 - **Native changes** (a new native package, a permission, a plugin, the Maps key) need a version bump in `app.json` and a new build. Never send an update that relies on native code the installed build doesn't have.
+
+## Languages (English / Tagalog)
+
+Every text on screen goes through `t()` from `src/lib/i18n.ts`. The English text is the key, and `src/lib/i18n/tl.ts` holds its Tagalog version. A text with no Tagalog entry shows in English.
+
+```tsx
+<Text>{t("Checked in at {0}", [time])}</Text>
+```
+
+- Write **whole sentences** with `{0}`, `{1}` for the changing parts, never a sentence glued from pieces: Tagalog word order differs ("Hinihingi ni {0} ang lokasyon mo").
+- When adding a screen text, add its Tagalog line to `tl.ts` in the same change.
+- The language is read once at start-up (from `language.txt` on the phone); switching it restarts the app. Text size works the same way (`text-size.txt`).
+- Notifications and SMS sent to the family are written once for everyone, so they stay in English. So do PDF reports.
 
 ## Checks
 
@@ -203,7 +226,7 @@ Each member picks a daily check-in time (in their own time zone) and gets a loca
 ## Known limitations
 
 - A stale last-known location can make a Safe Arrival trip "arrive" right after it starts.
-- Background checks depend on the phone allowing background tasks; some Android brands (e.g. HiOS) stop them aggressively.
+- Background checks depend on the phone allowing background tasks; some Android brands (e.g. HiOS) stop them aggressively. ☰ menu → Keep alerts working walks members through allowing it.
 - No iOS build has been made or tested.
 
 > KumustaCheck is a family notification tool, not an emergency or medical monitoring service.
