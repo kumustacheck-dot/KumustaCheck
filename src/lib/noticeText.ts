@@ -118,6 +118,13 @@ const RULES: Rule[] = [
   },
 ];
 
+// Plain ranges (not \p{...}) so every JavaScript engine on phones understands it.
+const EMOJI = /\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{231A}-\u{23FF}]\uFE0F?\s*/gu;
+
+function withoutEmoji(text: string): string {
+  return text.replace(EMOJI, ' ').replace(/\s+/g, ' ').trim();
+}
+
 /** The words to show for a notification: short, with no line that repeats the title. */
 export function tidyNotice(n: Text, members: Pick<Member, 'displayName' | 'nickname'>[]): Text {
   // A full name from an old notice → that member's nickname, or their first name.
@@ -134,5 +141,8 @@ export function tidyNotice(n: Text, members: Pick<Member, 'displayName' | 'nickn
   // Old "Near X. Tap to see where they are." keeps just the place.
   out.body = out.body.replace(/\s*Tap to see where( they are)?\.$/, '').trim();
   if (REDUNDANT.has(out.body)) out.body = '';
+  // The card already has an icon, so emojis in old titles are dropped.
+  out.title = withoutEmoji(out.title);
+  out.body = withoutEmoji(out.body);
   return out;
 }

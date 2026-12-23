@@ -26,15 +26,18 @@ const VIDEO_ASPECT = 16 / 9;
 const TOP_BAND = 'linear-gradient(90deg, #23692a 0%, #276e2c 50%, #23692a 100%)';
 const BOTTOM_BAND = 'linear-gradient(90deg, #1d5e20 0%, #216526 50%, #1d5e20 100%)';
 
-/** If the video can't start within this long, skip it. */
-const MAX_LOAD_MS = 5000;
+/** A load error is retried this many times before the app goes on without the video. */
+const MAX_RETRIES = 3;
 /** Once it starts, never keep anyone longer than this (the video is 4 s). */
 const MAX_PLAY_MS = 5000;
 
 /**
  * The opening screen: the 4-second KumustaCheck video, played once, muted,
- * nearly filling the screen. Calls onFinish when the video ends, fails to
- * load, can't start within MAX_LOAD_MS, or MAX_PLAY_MS after it starts. If the app is still loading after that (e.g.
+ * nearly filling the screen. It always waits for the video to be ready (the
+ * native green splash stays up meanwhile), so the video is never skipped for
+ * being slow. A load error is retried; only if it keeps failing does the app
+ * go on without it, so it can never get stuck. Calls onFinish when the video
+ * ends, or MAX_PLAY_MS after it starts. If the app is still loading after that (e.g.
  * restoring the sign-in on a slow connection), the last frame stays up with a
  * small spinner.
  */
@@ -57,6 +60,7 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
   useEffect(() => {
     let playTimer: ReturnType<typeof setTimeout> | undefined;
     let started = false;
+    let retries = 0;
     const finish = () => {
       if (done.current) return;
       done.current = true;
@@ -67,23 +71,26 @@ export function SplashVideo({ finished, onFinish, label }: { finished: boolean; 
     const start = () => {
       if (started || done.current) return;
       started = true;
-      clearTimeout(loadTimer);
       SplashScreen.hideAsync().catch(() => {});
       player.play();
       playTimer = setTimeout(finish, MAX_PLAY_MS);
     };
     const status = player.addListener('statusChange', ({ status: s }) => {
       if (s === 'readyToPlay') start();
-      else if (s === 'error') finish();
+      else if (s === 'error') retry();
     });
     const ended = player.addListener('playToEnd', finish);
-    const loadTimer = setTimeout(finish, MAX_LOAD_MS);
+    function retry() {
+      if (started || done.current) return;
+      if (retries >= MAX_RETRIES) return finish();
+      retries++;
+      player.replace(VIDEO);
+    }
     if (player.status === 'readyToPlay') start();
-    else if (player.status === 'error') finish();
+    else if (player.status === 'error') retry();
     return () => {
       status.remove();
       ended.remove();
-      clearTimeout(loadTimer);
       clearTimeout(playTimer);
       SplashScreen.hideAsync().catch(() => {});
     };

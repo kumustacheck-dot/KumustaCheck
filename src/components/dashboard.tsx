@@ -133,9 +133,9 @@ export function OnTheWayCard() {
 }
 
 function postSummary(p: Post): string {
-  if (p.type === 'photo') return p.text ? `📷 ${p.text}` : t("📷 Shared a photo");
-  if (p.type === 'voice') return t("🎙️ Sent a voice message");
-  if (p.type === 'location') return p.text ? `📍 ${p.text}` : t("📍 Shared their location");
+  if (p.type === 'photo') return p.text ? t("Photo: {0}", [p.text]) : t("Shared a photo");
+  if (p.type === 'voice') return t("Sent a voice message");
+  if (p.type === 'location') return p.text ? t("Location: {0}", [p.text]) : t("Shared their location");
   return p.text;
 }
 
@@ -174,9 +174,12 @@ export function LatestUpdatesCard() {
                 {postSummary(p)}
               </Text>
               {(hearts > 0 || (p.commentCount ?? 0) > 0) && (
-                <Text style={styles.hint}>
-                  ♡ {hearts} · 💬 {p.commentCount ?? 0}
-                </Text>
+                <Row style={{ gap: space.xs }}>
+                  <Ionicons name="heart-outline" size={16} color={colors.textMuted} />
+                  <Text style={styles.hint}>{hearts}</Text>
+                  <Ionicons name="chatbubble-outline" size={15} color={colors.textMuted} style={{ marginLeft: space.sm }} />
+                  <Text style={styles.hint}>{p.commentCount ?? 0}</Text>
+                </Row>
               )}
             </View>
           </Pressable>

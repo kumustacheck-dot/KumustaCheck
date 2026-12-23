@@ -272,7 +272,7 @@ export async function startTrip(
   });
   await notify(circleId, notifyUids, {
     type: 'trip',
-    title: `🚗 ${shortName(me)} is on the way to ${place.name}`,
+    title: `${shortName(me)} is on the way to ${place.name}`,
     body: '',
     url: '/safe-arrival',
     subjectUid: me.uid,
@@ -303,7 +303,7 @@ export async function finishTrip(circleId: string, tripId: string, status: 'arri
   await notify(circleId, trip.notifyUids ?? [], {
     type: 'trip',
     title: arrived
-      ? `✅ ${shortName(trip)} arrived at ${trip.destinationName}`
+      ? `${shortName(trip)} arrived at ${trip.destinationName}`
       : `${shortName(trip)} cancelled the trip to ${trip.destinationName}`,
     body: '',
     url: '/safe-arrival',

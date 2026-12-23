@@ -55,7 +55,7 @@ export default function Plans() {
       </View>
       {notice ? (
         <Text style={{ fontSize: font.body, color: colors.primaryDark, fontWeight: '700' }} accessibilityLiveRegion="polite">
-          ✓ {notice}
+          {notice}
         </Text>
       ) : null}
       <ErrorText>{error}</ErrorText>

@@ -103,7 +103,7 @@ export async function setMyFeeling(circleId: string, me: Member, id: FeelingId) 
   try {
     await notify(circleId, await othersIn(circleId, me.uid), {
       type: 'feeling',
-      title: `${feeling.emoji} ${name} is feeling ${word} today`,
+      title: `${name} is feeling ${word} today`,
       body: '',
       url: '/feelings',
       subjectUid: me.uid,

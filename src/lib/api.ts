@@ -153,7 +153,7 @@ export async function joinCircle(input: MemberSetup & { code: string }): Promise
   await quietly(
     notify(circleId, await othersIn(circleId, uid), {
       type: 'circle',
-      title: `👋 ${shortName({ displayName: input.displayName })} joined the family`,
+      title: `${shortName({ displayName: input.displayName })} joined the family`,
       body: '',
       url: '/settings/members',
     }),
@@ -324,7 +324,7 @@ export async function checkIn(circleId: string, member: Member, method: 'button'
     (async () => {
       await notify(circleId, await othersIn(circleId, member.uid), {
         type: 'checkin',
-        title: `${shortName(member)} is okay ✅`,
+        title: `${shortName(member)} is okay`,
         body: '',
         url: '/',
       });
@@ -448,7 +448,7 @@ export async function shareLocation(
     othersIn(circleId, author.uid).then((to) =>
       notify(circleId, to, {
         type: 'post',
-        title: `📍 ${shortName(author)} shared a location`,
+        title: `${shortName(author)} shared a location`,
         body:
           [short(text.trim()), location.placeName ? `Near ${location.placeName}` : ''].filter(Boolean).join(' · ') ||
           '',
@@ -491,7 +491,7 @@ export async function addRoutine(
     await quietly(
       notify(circleId, [assignee.uid], {
         type: 'routine',
-        title: `⏰ New reminder: ${title.trim()}`,
+        title: `New reminder: ${title.trim()}`,
         body: `Every day at ${formatTime(time)}. Set by ${createdByName ? shortName({ displayName: createdByName }) : 'your family'}.`,
         url: '/routines',
       }),
@@ -529,7 +529,7 @@ export async function setRoutineDone(
     othersIn(circleId, by.uid).then((to) =>
       notify(circleId, to, {
         type: 'routine',
-        title: `✔️ ${shortName(by)} finished "${title}"`,
+        title: `${shortName(by)} finished "${title}"`,
         body: '',
         url: '/routines',
       }),
@@ -564,7 +564,7 @@ export async function sendSos(
     othersIn(circleId, from.uid).then((to) =>
       notify(circleId, to, {
         type: 'sos',
-        title: `🚨 SOS from ${shortName(from)}`,
+        title: `SOS from ${shortName(from)}`,
         body: location
           ? location.placeName ? `Needs help near ${location.placeName}.` : 'Tap to see the location.'
           : 'Needs help. Please call now.',
@@ -593,7 +593,7 @@ export async function resolveSos(circleId: string, sosId: string, by: { uid: str
     othersIn(circleId, by.uid).then((to) =>
       notify(circleId, to, {
         type: 'sos_resolved',
-        title: `✅ ${shortName(sos)} is safe now`,
+        title: `${shortName(sos)} is safe now`,
         body: by.uid === sos.uid ? '' : `Marked safe by ${shortName(by)}.`,
         url: `/sos?id=${sosId}`,
       }),
@@ -685,8 +685,8 @@ export async function postMoment(
     notifyFamilyOfPost(circleId, author, mentions, {
       title:
         media.type === 'photo'
-          ? `📷 ${shortName(author)} shared a photo`
-          : `🎙️ ${shortName(author)} sent a voice message`,
+          ? `${shortName(author)} shared a photo`
+          : `${shortName(author)} sent a voice message`,
       body: short(text.trim()),
       url: `/post/${postRef.id}`,
     }),
@@ -805,7 +805,7 @@ export async function requestLocation(circleId: string, from: Member, to: Member
   await quietly(
     notify(circleId, [to.uid], {
       type: 'location_request',
-      title: `📍 ${shortName(from)} asked where you are`,
+      title: `${shortName(from)} asked where you are`,
       body: 'Share it once, or decline.',
       url: '/location',
       subjectUid: from.uid,
@@ -836,7 +836,7 @@ export async function answerLocationRequest(
   await quietly(
     notify(circleId, [request.fromUid], {
       type: 'location_response',
-      title: location ? `📍 ${shortName(me)} shared a location` : `${shortName(me)} didn't share a location`,
+      title: location ? `${shortName(me)} shared a location` : `${shortName(me)} didn't share a location`,
       body: location?.placeName ? `Near ${location.placeName}.` : '',
       url: '/location',
       subjectUid: me.uid,

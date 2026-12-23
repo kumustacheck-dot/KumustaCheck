@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Text, View, Platform, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as BackgroundTask from 'expo-background-task';
@@ -13,7 +13,7 @@ import { t } from '../../lib/i18n';
 type Check = 'ok' | 'problem' | 'unknown';
 
 /**
- * Battery guide: Android (especially Tecno, Infinix, itel, Xiaomi, Oppo, Vivo)
+ * Battery guide: many Android phones (Tecno, Infinix, itel, Samsung, Xiaomi, OPPO, vivo, Huawei, ...)
  * stops apps in the background to save battery, which can delay missed
  * check-in and SOS alerts. This walks the member through allowing it.
  */
@@ -74,12 +74,7 @@ export default function BackgroundGuide() {
         <Button title={t("Open KumustaCheck settings")} icon="open-outline" variant="secondary" onPress={() => Linking.openSettings()} />
       </Card>
 
-      <Card>
-        <Text style={styles.heading}>{t("2. Tecno, Infinix and itel phones")}</Text>
-        <Step icon="rocket-outline" text={t("Open the \"Phone Master\" app (or Settings → Battery). Find \"App launch\" or \"Auto-start\".")} />
-        <Step icon="toggle-outline" text={t("Find KumustaCheck and turn on Auto-launch, Secondary launch and Run in background.")} />
-        <Text style={styles.hint}>{t("Other brands (Xiaomi, Oppo, Vivo, Realme) have a similar \"Auto-start\" setting.")}</Text>
-      </Card>
+      <AutoStartCard />
 
       <Card>
         <Text style={styles.heading}>{t("3. Keep it in recent apps")}</Text>
@@ -137,3 +132,120 @@ function StatusLine({
     </View>
   );
 }
+
+/** Auto-start steps for each Android brand. The menu names are what the phones show. */
+const BRANDS: { match: RegExp; name: string; steps: string[] }[] = [
+  {
+    match: /tecno|infinix|itel|transsion/i,
+    name: 'Tecno, Infinix, itel',
+    steps: [
+      'Open the "Phone Master" app (or Settings → Battery). Find "App launch" or "Auto-start".',
+      'Find KumustaCheck and turn on Auto-launch, Secondary launch and Run in background.',
+    ],
+  },
+  {
+    match: /samsung/i,
+    name: 'Samsung',
+    steps: [
+      'Settings → Battery → Background usage limits.',
+      'Make sure KumustaCheck is not in "Sleeping apps" or "Deep sleeping apps". Add it to "Never sleeping apps".',
+    ],
+  },
+  {
+    match: /xiaomi|redmi|poco/i,
+    name: 'Xiaomi, Redmi, POCO',
+    steps: [
+      'Settings → Apps → Manage apps → KumustaCheck.',
+      'Turn on Autostart. Then tap Battery saver and choose "No restrictions".',
+    ],
+  },
+  {
+    match: /oppo|realme/i,
+    name: 'OPPO, realme',
+    steps: [
+      'Settings → Apps → App management → KumustaCheck → Battery usage.',
+      'Turn on "Allow auto launch" and "Allow background activity".',
+    ],
+  },
+  {
+    match: /vivo|iqoo/i,
+    name: 'vivo, iQOO',
+    steps: [
+      'Settings → Battery → Background power consumption management → KumustaCheck → Allow.',
+      'Then i Manager → App manager → Autostart manager, and turn on KumustaCheck.',
+    ],
+  },
+  {
+    match: /huawei|honor/i,
+    name: 'Huawei, Honor',
+    steps: [
+      'Settings → Battery → App launch → KumustaCheck.',
+      'Turn off "Manage automatically", then turn on Auto-launch, Secondary launch and Run in background.',
+    ],
+  },
+  {
+    match: /oneplus/i,
+    name: 'OnePlus',
+    steps: [
+      'Settings → Battery → Battery optimization → KumustaCheck → Don\'t optimize.',
+      'Then Settings → Apps → KumustaCheck → Battery, and turn on "Allow background activity".',
+    ],
+  },
+  {
+    match: /google|pixel|motorola|nokia|hmd|sony|asus|lenovo/i,
+    name: 'Google Pixel, Motorola, Nokia and others',
+    steps: ['These phones have no separate auto-start setting. Step 1 is enough.'],
+  },
+];
+
+/** The phone's maker, as Android reports it (e.g. "TECNO MOBILE LIMITED"). */
+function phoneMaker(): string {
+  const c = Platform.constants as { Manufacturer?: string; Brand?: string };
+  return `${c.Manufacturer ?? ''} ${c.Brand ?? ''}`.trim();
+}
+
+function AutoStartCard() {
+  const maker = phoneMaker();
+  const mine = BRANDS.find((b) => b.match.test(maker));
+  const [showAll, setShowAll] = useState(!mine);
+  const others = BRANDS.filter((b) => b !== mine);
+  return (
+    <Card>
+      <Text style={styles.heading}>{t("2. Auto-start: let it start by itself")}</Text>
+      <Body muted>{t("Many phones block apps from starting in the background. Find your phone below.")}</Body>
+      {mine && <BrandSteps brand={mine} highlight />}
+      {mine && (
+        <Pressable onPress={() => setShowAll(!showAll)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.body }}>
+            {showAll ? t("Hide other phones") : t("Show other phones")}
+          </Text>
+        </Pressable>
+      )}
+      {showAll && others.map((b) => <BrandSteps key={b.name} brand={b} />)}
+    </Card>
+  );
+}
+
+function BrandSteps({ brand, highlight }: { brand: (typeof BRANDS)[number]; highlight?: boolean }) {
+  return (
+    <View
+      style={{
+        gap: space.sm,
+        padding: space.md,
+        borderRadius: radius.md,
+        borderWidth: highlight ? 2 : 1,
+        borderColor: highlight ? colors.primary : colors.border,
+        backgroundColor: highlight ? colors.primarySoft : colors.surface,
+      }}
+    >
+      <Text style={[styles.body, { fontWeight: '800' }]}>
+        {brand.name}
+        {highlight ? <Text style={{ color: colors.primaryDark, fontWeight: '700' }}>{' · '}{t("your phone")}</Text> : null}
+      </Text>
+      {brand.steps.map((step, i) => (
+        <Step key={i} icon={i === 0 ? 'rocket-outline' : 'toggle-outline'} text={t(step)} />
+      ))}
+    </View>
+  );
+}
+

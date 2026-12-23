@@ -134,7 +134,7 @@ export default function Support() {
                 </Text>
               </Row>
               <Text style={styles.hint} numberOfLines={2}>
-                {r.priority ? t("★ Priority · ") : ''}
+                {r.priority ? t("Priority · ") : ''}
                 {relativeTime(r.createdAt?.toDate()) || t("just now")} · {r.message}
               </Text>
               {r.reply ? (

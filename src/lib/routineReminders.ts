@@ -41,7 +41,7 @@ export async function syncRoutineReminders(routines: Routine[], myUid: string) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
       content: {
-        title: `⏰ Time to: ${routine.title}`,
+        title: `Time to: ${routine.title}`,
         body: `It's ${formatTime(routine.time!)}. Tap to check it off so your family knows.`,
         data: { url: '/routines' },
       },

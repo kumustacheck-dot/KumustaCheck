@@ -187,7 +187,7 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
           )}
           {item.type === 'missed_checkin' && item.handled && (
             <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>
-              {t("✓ You checked on")}{' '}{firstName ?? 'them'}
+              {firstName ? t("You checked on {0}", [firstName]) : t("You checked on them")}
             </Text>
           )}
         </View>

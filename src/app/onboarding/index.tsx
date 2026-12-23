@@ -27,7 +27,7 @@ export default function Onboarding() {
   return (
     <Screen>
       <Stack.Screen options={{ headerLeft: () => <BackButton onPress={confirmBack} /> }} />
-      <Title>{firstName ? t("Kumusta, {0}! 👋", [firstName]) : t("Kumusta! 👋")}</Title>
+      <Title>{firstName ? t("Kumusta, {0}!", [firstName]) : t("Kumusta!")}</Title>
       <Body muted>
         {t("Each day you'll tap one big \"I'm Okay\" button. If you forget, your family circle gets a gentle alert so someone can check on you. Let's set up your family circle.")}
       </Body>

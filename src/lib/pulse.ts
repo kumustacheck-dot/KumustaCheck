@@ -79,7 +79,7 @@ export function computePulse(
 
   const highlights: string[] = [];
   const perfect = memberPulses.filter((p) => p.days.every((d) => d === 'ontime' || d === 'none' || d === 'pending') && p.onTime > 0);
-  if (perfect.length === memberPulses.length && perfect.length > 1) highlights.push('Everyone checked in on time all week. 💚');
+  if (perfect.length === memberPulses.length && perfect.length > 1) highlights.push('Everyone checked in on time all week.');
   else for (const p of perfect) highlights.push(`${p.member.displayName} checked in on time every day.`);
   const doneBy = new Map<string, { name: string; n: number }>();
   for (const l of logs) {

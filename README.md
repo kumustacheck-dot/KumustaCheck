@@ -25,14 +25,14 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 
 | Feature | Plan |
 |---|---|
-| Opening video: tapping the app shows a plain green screen (no logo), then a 4-second KumustaCheck video (muted, plays once, full width at 90% of the screen height). It is skipped if it can't start within 5 s, and never runs longer than 5 s | All |
+| Opening video: tapping the app shows a plain green screen (no logo), then a 4-second KumustaCheck video (muted, plays once, full width at 90% of the screen height). The app always waits for the video to be ready (the green screen stays up meanwhile); a load error is retried, and only if it keeps failing does the app open without it. It never runs longer than 5 s once it starts | All |
 | Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
 | Nickname ("Lola", "Kuya Ben"), set in My profile: shown to the family, in the Home greeting and used for @mentions | All |
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
 | Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, then the **SOS** button and **Everything in KumustaCheck** (feature shortcuts), which folds away with **Hide / Show** (remembered on the phone) | All |
 | **Language: English or Tagalog** (☰ menu → Language · Wika): the whole app in Tagalog, including feelings ("Masaya · Happy") and dates. The choice is per phone; notifications sent to others and PDF reports stay in English | All |
 | **Text size** (☰ menu → Text size): Normal, Large or Extra large for the whole app, per phone | All |
-| **Keep alerts working** (☰ menu): a step-by-step battery guide (Battery → Unrestricted, Tecno/Infinix/itel auto-start, lock in recent apps). Home shows "Alerts are on · checked X ago", or an orange card when the guide isn't done or background checks seem paused | All |
+| **Keep alerts working** (☰ menu): a step-by-step battery guide: Battery → Unrestricted; auto-start steps for every common Android brand (Tecno, Infinix, itel, Samsung, Xiaomi, Redmi, POCO, OPPO, realme, vivo, iQOO, Huawei, Honor, OnePlus, Pixel and others), with the phone's own brand shown first; and locking the app in recent apps. Home shows "Alerts are on · checked X ago", or an orange card when the guide isn't done or background checks seem paused | All |
 | New-version banner on Home when a newer APK is listed in `latest-apk.json` (see Over-the-air updates) | All |
 | **Emotion Tracker** (Feelings tab): one tap on a big face (Happy, Okay, Grateful, Tired, Sad, Worried, Angry, Sick, each with a Filipino word); an optional note (like a diary line), and the family's feelings today. Sad, Worried, Angry and Sick notify the family and show a **Call** button | All |
 | **Feelings journal**: your own or any family member's feelings in a **Week** (one roomy row per day with the note), **Month** (calendar with a face per day; tap a day to read its note) or **Year** view (12 month cards with the most common feeling), plus a "most often" summary | All |

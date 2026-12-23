@@ -35,7 +35,7 @@ export async function syncCalendarReminders(events: CalendarEvent[], enabled: bo
     reminders.push({
       id: `${PREFIX}${e.id}-${date}`,
       when: at7(date),
-      title: e.kind === 'milestone' ? `🎉 Today: ${e.title}` : `📅 Today${when}: ${e.title}`,
+      title: e.kind === 'milestone' ? `Today: ${e.title}` : `Today${when}: ${e.title}`,
       body,
     });
     if (e.time) {
@@ -45,12 +45,12 @@ export async function syncCalendarReminders(events: CalendarEvent[], enabled: bo
       reminders.push({
         id: `${PREFIX}${e.id}-${date}-1h`,
         when: before,
-        title: `📅 In 1 hour (${formatTime(e.time)}): ${e.title}`,
+        title: `In 1 hour (${formatTime(e.time)}): ${e.title}`,
         body,
       });
     }
     if (e.kind === 'milestone') {
-      reminders.push({ id: `${PREFIX}${e.id}-${date}-eve`, when: at7(date, 1), title: `🎉 Tomorrow: ${e.title}`, body });
+      reminders.push({ id: `${PREFIX}${e.id}-${date}-eve`, when: at7(date, 1), title: `Tomorrow: ${e.title}`, body });
     }
   }
   const due = reminders.filter((r) => r.when.getTime() > now).sort((a, b) => a.when.getTime() - b.when.getTime());

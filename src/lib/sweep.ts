@@ -140,7 +140,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         if (!won) continue;
         await notify(circleId, others(m.uid), {
           type: 'smart_alert',
-          title: `⚠️ Still no word from ${shortName(m)}`,
+          title: `Still no word from ${shortName(m)}`,
           body: 'No one has followed up yet.',
           url: '/notifications',
           channel: 'sos',
@@ -159,7 +159,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         if (!won) continue;
         await notify(circleId, others(s.uid), {
           type: 'smart_alert',
-          title: `🚨 ${shortName(s)}'s SOS is still open`,
+          title: `${shortName(s)}'s SOS is still open`,
           body: '',
           url: `/sos?id=${d.id}`,
           channel: 'sos',
@@ -183,7 +183,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         const notifyUids: string[] = (t.notifyUids ?? []).filter((id: string) => circle.memberIds.includes(id));
         await notify(circleId, notifyUids, {
           type: 'smart_alert',
-          title: `⏰ ${shortName(t)} hasn't reached ${t.destinationName} yet`,
+          title: `${shortName(t)} hasn't reached ${t.destinationName} yet`,
           body: 'Expected there by now.',
           url: '/safe-arrival',
           channel: 'sos',
@@ -255,7 +255,7 @@ async function sendWeeklyPulse(circleId: string, memberIds: string[], nowMs: num
   if (arrivals) parts.push(`${arrivals} safe arrival${arrivals === 1 ? '' : 's'}`);
   await notify(circleId, memberIds, {
     type: 'pulse',
-    title: '💚 Your Family Pulse this week',
+    title: 'Your Family Pulse this week',
     body: `${parts.join(' · ')}. Tap to see how everyone is doing.`,
     url: '/pulse',
   });

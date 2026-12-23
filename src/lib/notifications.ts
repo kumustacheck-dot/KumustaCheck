@@ -59,7 +59,7 @@ export async function scheduleDailyReminder(checkInTime: string) {
   await Notifications.scheduleNotificationAsync({
     identifier: REMINDER_ID,
     content: {
-      title: 'Kumusta ka? 💚',
+      title: 'Kumusta ka?',
       body: 'Tap "I\'m Okay" to let your family know you\'re safe today.',
       data: { url: '/check-in' },
     },
