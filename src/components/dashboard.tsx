@@ -262,7 +262,7 @@ export function FeatureGrid() {
         onPress={toggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: !hidden }}
-        accessibilityLabel={t("Everything in KumustaCheck")}
+        accessibilityLabel={t("All features")}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -279,7 +279,7 @@ export function FeatureGrid() {
       >
         <Row style={{ gap: space.sm, flex: 1 }}>
           <Ionicons name="apps-outline" size={22} color={colors.primary} />
-          <Text style={[styles.heading, { flex: 1 }]}>{t("Everything in KumustaCheck")}</Text>
+          <Text style={[styles.heading, { flex: 1 }]}>{t("All features")}</Text>
         </Row>
         <Row style={{ gap: 4 }}>
           <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{hidden ? t("Show") : t("Hide")}</Text>

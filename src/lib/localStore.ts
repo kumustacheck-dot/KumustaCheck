@@ -14,7 +14,7 @@ export interface LocalState {
   batteryGuideDone?: boolean;
   /** The newer app version whose banner was dismissed with "Later". */
   dismissedUpdate?: string;
-  /** Home: the "Everything in KumustaCheck" list is folded away. */
+  /** Home: the "All features" list is folded away. */
   featuresHidden?: boolean;
 }
 

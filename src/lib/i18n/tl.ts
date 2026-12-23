@@ -201,7 +201,7 @@ export const TL: Record<string, string> = {
   "Everyone": "Lahat",
   "Everyone in the circle can see each other's check-ins, updates and shared locations.": "Nakikita ng lahat sa circle ang check-in, update at ibinahaging lokasyon ng isa't isa.",
   "Everyone's phone will remind them at {0} every day.": "Paaalalahanan ng phone ng bawat isa nang {0} araw-araw.",
-  "Everything in KumustaCheck": "Lahat ng nasa KumustaCheck",
+  "All features": "Lahat ng feature",
   "Failed": "Hindi naipadala",
   "Family Calendar": "Family Calendar",
   "Family Plus trial started: {0} days free (pilot mode).": "Nagsimula ang Family Plus trial: {0} araw na libre (pilot mode).",
