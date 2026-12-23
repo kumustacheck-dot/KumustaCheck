@@ -1,4 +1,5 @@
 import { doc, serverTimestamp, updateDoc } from '@react-native-firebase/firestore';
+import { shortName } from './names';
 import { db } from './firebase';
 import { notify, othersIn } from './notify';
 import type { Member, MemberStatus } from './types';
@@ -35,8 +36,9 @@ export async function setMyStatus(circleId: string, me: Member, status: { kind: 
   try {
     await notify(circleId, await othersIn(circleId, me.uid), {
       type: 'status',
-      title: status.kind === 'at' ? t("{0} is at {1}", [me.displayName, text]) : t("{0} is heading to {1}", [me.displayName, text]),
-      body: status.kind === 'at' ? t("Tap to see the family.") : t("Tap to see the family. You can ask for their location if you're worried."),
+      // Shared with the family, so not translated.
+      title: status.kind === 'at' ? `${shortName(me)} is at ${text}` : `${shortName(me)} is heading to ${text}`,
+      body: 'Tap to see the family.',
       url: '/location',
       subjectUid: me.uid,
     });

@@ -27,7 +27,7 @@ import { formatTime, localDate, localMinutes, parseTime } from './dates';
 import { notify, othersIn } from './notify';
 import { PLANS, TRIAL_DAYS, hasFeature, type PlanId } from './plans';
 import { MISSED_GRACE_MINUTES } from './status';
-import { nameOf } from './names';
+import { shortName } from './names';
 import type { Notice } from './notify';
 import type { CalendarEvent, Circle, GeoPoint, Member, Mention, Post } from './types';
 
@@ -153,8 +153,8 @@ export async function joinCircle(input: MemberSetup & { code: string }): Promise
   await quietly(
     notify(circleId, await othersIn(circleId, uid), {
       type: 'circle',
-      title: 'New family member',
-      body: `${input.displayName.trim()} joined your family circle.`,
+      title: `👋 ${shortName({ displayName: input.displayName })} joined the family`,
+      body: 'Tap to see your family circle.',
       url: '/settings/members',
     }),
   );
@@ -177,8 +177,8 @@ export async function leaveCircle(circle: Circle, me: Member): Promise<void> {
   await quietly(
     notify(circle.id, remaining, {
       type: 'circle',
-      title: `${me.displayName} left the family circle`,
-      body: `${me.displayName} is no longer in your family circle.`,
+      title: `${shortName(me)} left the family circle`,
+      body: 'Tap to see who is in your circle.',
       url: '/settings/members',
     }),
   );
@@ -221,8 +221,8 @@ export async function setPlan(circle: Circle, me: Member, plan: PlanId, trial = 
       type: 'plan',
       title: isTrial ? 'Family Plus trial started' : `Now on ${target.name}`,
       body: isTrial
-        ? `${me.displayName} started a ${TRIAL_DAYS}-day free trial of Family Plus (pilot mode).`
-        : `${me.displayName} switched your family to ${target.name} (pilot mode, no payment).`,
+        ? `Started by ${shortName(me)}. Free for ${TRIAL_DAYS} days (pilot mode).`
+        : `Changed by ${shortName(me)}. No payment (pilot mode).`,
       url: '/settings/plan',
     }),
   );
@@ -257,8 +257,8 @@ export async function markCheckedOn(circleId: string, me: Member, subject: Membe
   await quietly(
     notify(circleId, others, {
       type: 'followup',
-      title: `${me.displayName} checked on ${subject.displayName}`,
-      body: `${me.displayName} followed up on ${subject.displayName}'s missed check-in.`,
+      title: `${shortName(me)} checked on ${shortName(subject)}`,
+      body: 'The missed check-in has been followed up.',
       url: '/',
       subjectUid: subject.uid,
     }),
@@ -324,8 +324,8 @@ export async function checkIn(circleId: string, member: Member, method: 'button'
     (async () => {
       await notify(circleId, await othersIn(circleId, member.uid), {
         type: 'checkin',
-        title: `${member.displayName} is okay ✅`,
-        body: `${member.displayName} checked in today.`,
+        title: `${shortName(member)} is okay ✅`,
+        body: 'Checked in today.',
         url: '/',
       });
       await lateStreakAlert(circleId, member);
@@ -370,8 +370,8 @@ async function lateStreakAlert(circleId: string, member: Member) {
   if (!consecutive || !d0.late || !d1.late || !d2.late || !streakStartsAtThree) return;
   await notify(circleId, await othersIn(circleId, member.uid), {
     type: 'smart_alert',
-    title: `${member.displayName} has checked in late 3 days in a row`,
-    body: `Maybe give ${member.displayName} a call to see how they're doing.`,
+    title: `${shortName(member)} checked in late 3 days in a row`,
+    body: 'Maybe call to see how they are.',
     url: '/pulse',
     subjectUid: member.uid,
   });
@@ -402,7 +402,7 @@ async function notifyFamilyOfPost(circleId: string, author: Author, mentions: Me
   await notify(
     circleId,
     others.filter((u) => tagged.has(u)),
-    { ...notice, type: 'mention', title: `${nameOf(author)} mentioned you` },
+    { ...notice, type: 'mention', title: `${shortName(author)} mentioned you` },
   );
 }
 
@@ -418,7 +418,7 @@ export async function postUpdate(circleId: string, author: Author, text: string,
   });
   await quietly(
     notifyFamilyOfPost(circleId, author, mentions, {
-      title: author.displayName,
+      title: shortName(author),
       body: short(text.trim()),
       url: mentions.length ? `/post/${ref.id}` : '/feed',
     }),
@@ -448,10 +448,10 @@ export async function shareLocation(
     othersIn(circleId, author.uid).then((to) =>
       notify(circleId, to, {
         type: 'post',
-        title: `📍 ${author.displayName} shared their location`,
+        title: `📍 ${shortName(author)} shared a location`,
         body:
           [short(text.trim()), location.placeName ? `Near ${location.placeName}` : ''].filter(Boolean).join(' · ') ||
-          'Tap to see where they are.',
+          'Tap to see where.',
         url: '/feed',
       }),
     ),
@@ -491,8 +491,8 @@ export async function addRoutine(
     await quietly(
       notify(circleId, [assignee.uid], {
         type: 'routine',
-        title: `⏰ New daily reminder: ${title.trim()}`,
-        body: `${createdByName || 'Your family'} set it for ${formatTime(time)} every day. Tap to see your routines.`,
+        title: `⏰ New reminder: ${title.trim()}`,
+        body: `Every day at ${formatTime(time)}. Set by ${createdByName ? shortName({ displayName: createdByName }) : 'your family'}.`,
         url: '/routines',
       }),
     );
@@ -529,8 +529,8 @@ export async function setRoutineDone(
     othersIn(circleId, by.uid).then((to) =>
       notify(circleId, to, {
         type: 'routine',
-        title: 'Routine done ✔️',
-        body: `${by.displayName} completed "${title}".`,
+        title: `✔️ ${shortName(by)} finished a routine`,
+        body: `"${title}"`,
         url: '/routines',
       }),
     ),
@@ -564,16 +564,16 @@ export async function sendSos(
     othersIn(circleId, from.uid).then((to) =>
       notify(circleId, to, {
         type: 'sos',
-        title: `🚨 SOS from ${from.displayName}`,
+        title: `🚨 SOS from ${shortName(from)}`,
         body: location
-          ? `${from.displayName} needs help${location.placeName ? ` near ${location.placeName}` : ''}. Tap to see their location.`
-          : `${from.displayName} needs help. Please call them now.`,
+          ? `Needs help${location.placeName ? ` near ${location.placeName}` : ''}. Tap to see the location.`
+          : 'Needs help. Please call now.',
         url: `/sos?id=${ref.id}`,
         channel: 'sos',
         subjectUid: from.uid,
         sms: location
-          ? `SOS! ${from.displayName} needs help${location.placeName ? ` near ${location.placeName}` : ''}. Call them now. Location: https://maps.google.com/?q=${location.latitude},${location.longitude}`
-          : `SOS! ${from.displayName} needs help. Please call them now.`,
+          ? `SOS! ${shortName(from)} needs help${location.placeName ? ` near ${location.placeName}` : ''}. Call now: https://maps.google.com/?q=${location.latitude},${location.longitude}`
+          : `SOS! ${shortName(from)} needs help. Call now.`,
       }),
     ),
   );
@@ -593,11 +593,8 @@ export async function resolveSos(circleId: string, sosId: string, by: { uid: str
     othersIn(circleId, by.uid).then((to) =>
       notify(circleId, to, {
         type: 'sos_resolved',
-        title: 'SOS resolved',
-        body:
-          by.uid === sos.uid
-            ? `${sos.displayName} says they're safe now.`
-            : `${by.displayName} marked ${sos.displayName} as safe.`,
+        title: `✅ ${shortName(sos)} is safe now`,
+        body: by.uid === sos.uid ? 'The SOS is over.' : `Marked safe by ${shortName(by)}.`,
         url: `/sos?id=${sosId}`,
       }),
     ),
@@ -688,8 +685,8 @@ export async function postMoment(
     notifyFamilyOfPost(circleId, author, mentions, {
       title:
         media.type === 'photo'
-          ? `📷 ${author.displayName} shared a Kumusta Moment`
-          : `🎙️ ${author.displayName} sent a voice message`,
+          ? `📷 ${shortName(author)} shared a photo`
+          : `🎙️ ${shortName(author)} sent a voice message`,
       body: short(text.trim()) || 'Tap to see it.',
       url: `/post/${postRef.id}`,
     }),
@@ -732,7 +729,7 @@ export async function addComment(circleId: string, postId: string, author: Autho
   await quietly(
     notify(circleId, tagged, {
       type: 'mention',
-      title: `${nameOf(author)} mentioned you in a comment`,
+      title: `${shortName(author)} mentioned you in a comment`,
       body: short(text.trim()),
       url: `/post/${postId}`,
     }),
@@ -742,7 +739,7 @@ export async function addComment(circleId: string, postId: string, author: Autho
   await quietly(
     notify(circleId, [post.authorId], {
       type: 'comment',
-      title: `${author.displayName} commented on your post`,
+      title: `${shortName(author)} commented on your post`,
       body: short(text.trim()),
       url: `/post/${postId}`,
     }),
@@ -808,8 +805,8 @@ export async function requestLocation(circleId: string, from: Member, to: Member
   await quietly(
     notify(circleId, [to.uid], {
       type: 'location_request',
-      title: `${from.displayName} asked for your location`,
-      body: 'Open KumustaCheck to share it once, or decline.',
+      title: `📍 ${shortName(from)} asked where you are`,
+      body: 'Tap to share your location once, or decline.',
       url: '/location',
       subjectUid: from.uid,
     }),
@@ -839,12 +836,8 @@ export async function answerLocationRequest(
   await quietly(
     notify(circleId, [request.fromUid], {
       type: 'location_response',
-      title: location ? `📍 ${me.displayName} shared their location` : `${me.displayName} declined your location request`,
-      body: location
-        ? location.placeName
-          ? `Near ${location.placeName}. Tap to see where they are.`
-          : 'Tap to see where they are.'
-        : 'You can call them instead.',
+      title: location ? `📍 ${shortName(me)} shared a location` : `${shortName(me)} didn't share a location`,
+      body: location ? (location.placeName ? `Near ${location.placeName}. Tap to see.` : 'Tap to see where.') : 'You can call instead.',
       url: '/location',
       subjectUid: me.uid,
     }),

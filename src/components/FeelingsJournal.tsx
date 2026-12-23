@@ -105,7 +105,9 @@ export function FeelingsJournal() {
     <Card style={{ gap: space.md }}>
       <View style={{ gap: 2 }}>
         <Text style={styles.heading}>{t("Feelings journal")}</Text>
-        <Text style={styles.hint}>{t("See how")}{' '}{isMe ? 'you' : nameOf(person)} {t("felt each day. Tap a day to read the note.")}</Text>
+        <Text style={styles.hint}>{isMe
+            ? t("See how you felt each day. Tap a day to read the note.")
+            : t("See how {0} felt each day. Tap a day to read the note.", [nameOf(person)])}</Text>
       </View>
 
       {/* Whose journal */}
@@ -174,7 +176,7 @@ export function FeelingsJournal() {
       <Row style={{ justifyContent: 'space-between' }}>
         <ArrowButton icon="chevron-back" label={t("Earlier")} onPress={() => move(-1)} />
         <Text style={[styles.body, { fontWeight: '800', flex: 1, textAlign: 'center' }]}>{title}</Text>
-        <ArrowButton icon="chevron-forward" label={t("Later")} onPress={() => move(1)} disabled={!canGoNext} />
+        <ArrowButton icon="chevron-forward" label={t("Later dates")} onPress={() => move(1)} disabled={!canGoNext} />
       </Row>
 
       {view === 'week' && (
@@ -444,6 +446,13 @@ function YearGrid({
   );
 }
 
+const NONE_SHARED = {
+  week: 'No feelings shared this week.',
+  month: 'No feelings shared this month.',
+  year: 'No feelings shared this year.',
+} as const;
+const MOST_OFTEN = { week: 'Most often this week:', month: 'Most often this month:', year: 'Most often this year:' } as const;
+
 function Summary({
   counts,
   total,
@@ -456,16 +465,16 @@ function Summary({
   loading: boolean;
 }) {
   if (loading) return null;
-  if (!total) return <Text style={styles.hint}>{t("No feelings shared this")}{' '}{period}.</Text>;
+  if (!total) return <Text style={styles.hint}>{t(NONE_SHARED[period])}</Text>;
   const top = counts[0];
   return (
     <View style={{ gap: space.sm }}>
       <Text style={styles.body}>
-        {t("Most often this")}{' '}{period}:{' '}
+        {t(MOST_OFTEN[period])}{' '}
         <Text style={{ fontWeight: '800' }}>
           {top.feeling.emoji} {top.feeling.label}
         </Text>{' '}
-        ({top.count} of {total} day{total === 1 ? '' : 's'})
+        {t("({0} of {1} days)", [top.count, total])}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {counts.map(({ feeling, count }) => (

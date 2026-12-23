@@ -97,7 +97,7 @@ function ActiveSos({ alert }: { alert: SosAlert }) {
           </View>
         </Row>
         {resolved ? (
-          <Body>{t("Marked safe by")}{' '}{alert.resolvedBy === me.uid ? 'you' : alert.resolvedByName}.</Body>
+          <Body>{alert.resolvedBy === me.uid ? t("You marked this as safe.") : t("Marked safe by {0}.", [alert.resolvedByName ?? ''])}</Body>
         ) : mine ? (
           <Body>{t("Stay where you are if it's safe. Your family has been notified and can see your location.")}</Body>
         ) : (

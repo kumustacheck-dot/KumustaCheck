@@ -76,7 +76,7 @@ export default function Members() {
         </Text>
         {full ? (
           <Body style={{ textAlign: 'center', color: colors.warning }}>
-            {t("Your circle is full (")}{plan.maxMembers} {t("members on")}{' '}{plan.name}{t("). Switch plans to add more family.")}
+            {t("Your circle is full ({0} members on {1}). Switch plans to add more family.", [plan.maxMembers, plan.name])}
           </Body>
         ) : (
           <Button title={t("Share invite")} icon="share-social" onPress={shareInvite} style={{ alignSelf: 'stretch' }} />
@@ -85,7 +85,7 @@ export default function Members() {
 
       <Card>
         <Heading>
-          {t("Members (")}{members.length} of {plan.maxMembers})
+          {t("Members ({0} of {1})", [members.length, plan.maxMembers])}
         </Heading>
         {members.map((m) => (
           <Row key={m.uid} style={{ paddingVertical: space.sm }}>

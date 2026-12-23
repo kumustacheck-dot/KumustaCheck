@@ -22,6 +22,7 @@ import {
   Timestamp,
   where,
 } from '@react-native-firebase/firestore';
+import { shortName } from './names';
 import { auth, db } from './firebase';
 import { formatTime, localDate, localMinutes, parseTime } from './dates';
 import { loadMembers, notify } from './notify';
@@ -107,17 +108,17 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
       if (!won) continue;
       await notify(circleId, others(m.uid), {
         type: 'missed_checkin',
-        title: `${m.displayName} hasn't checked in today`,
-        body: `${m.displayName}'s check-in time was ${formatTime(m.checkInTime)}. Please call or visit to make sure ${m.displayName} is okay.`,
+        title: `${shortName(m)} hasn't checked in today`,
+        body: `Was due at ${formatTime(m.checkInTime)}. Please call to make sure they're okay.`,
         url: '/',
         channel: 'sos',
         subjectUid: m.uid,
-        sms: `${m.displayName} hasn't checked in today (due ${formatTime(m.checkInTime)}). Please call ${m.displayName} to make sure they're okay.`,
+        sms: `${shortName(m)} hasn't checked in today (due ${formatTime(m.checkInTime)}). Please call to make sure they're okay.`,
       }).catch(() => {});
       await notify(circleId, [m.uid], {
         type: 'missed_checkin',
-        title: 'Your family has been notified',
-        body: 'You haven\'t checked in today. Tap "I\'m Okay" to let them know you\'re safe.',
+        title: 'Your family was told you missed your check-in',
+        body: 'Tap "I\'m Okay" to let them know you\'re safe.',
         url: '/check-in',
         channel: 'reminders',
         sms: "You haven't checked in today, so your family was told. Open KumustaCheck and tap I'm Okay.",
@@ -139,12 +140,12 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         if (!won) continue;
         await notify(circleId, others(m.uid), {
           type: 'smart_alert',
-          title: `⚠️ Still no word from ${m.displayName}`,
-          body: `${m.displayName} hasn't checked in and no one has followed up yet. Please call ${m.displayName} now, then tap "I checked on ${m.displayName}".`,
+          title: `⚠️ Still no word from ${shortName(m)}`,
+          body: 'No one has followed up yet. Please call now, then tap "I checked on".',
           url: '/notifications',
           channel: 'sos',
           subjectUid: m.uid,
-          sms: `Still no word from ${m.displayName} today and no one has followed up. Please call ${m.displayName} now.`,
+          sms: `Still no word from ${shortName(m)} today and no one has followed up. Please call now.`,
         }).catch(() => {});
       }
 
@@ -158,12 +159,12 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         if (!won) continue;
         await notify(circleId, others(s.uid), {
           type: 'smart_alert',
-          title: `🚨 ${s.displayName}'s SOS is still open`,
-          body: `No one has marked ${s.displayName} as safe yet. Please call them now.`,
+          title: `🚨 ${shortName(s)}'s SOS is still open`,
+          body: 'No one has marked them safe yet. Please call now.',
           url: `/sos?id=${d.id}`,
           channel: 'sos',
           subjectUid: s.uid,
-          sms: `${s.displayName}'s SOS is still open. No one has marked them safe yet. Please call them now.`,
+          sms: `${shortName(s)}'s SOS is still open. No one has marked them safe yet. Please call now.`,
         }).catch(() => {});
       }
     }
@@ -182,17 +183,17 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         const notifyUids: string[] = (t.notifyUids ?? []).filter((id: string) => circle.memberIds.includes(id));
         await notify(circleId, notifyUids, {
           type: 'smart_alert',
-          title: `⏰ ${t.displayName} hasn't arrived at ${t.destinationName} yet`,
-          body: `${t.displayName} expected to be there by now. Please call to check they're okay.`,
+          title: `⏰ ${shortName(t)} hasn't reached ${t.destinationName} yet`,
+          body: "Expected there by now. Please call to check they're okay.",
           url: '/safe-arrival',
           channel: 'sos',
           subjectUid: t.uid,
-          sms: `${t.displayName} hasn't arrived at ${t.destinationName} yet and expected to be there by now. Please call them.`,
+          sms: `${shortName(t)} hasn't reached ${t.destinationName} yet. Please call to check they're okay.`,
         }).catch(() => {});
         await notify(circleId, [t.uid], {
           type: 'trip',
           title: `Have you reached ${t.destinationName}?`,
-          body: 'Your family was told you haven\'t arrived yet. Tap "I\'ve arrived" when you get there.',
+          body: 'Your family was told. Tap "I\'ve arrived" when you get there.',
           url: '/safe-arrival',
         }).catch(() => {});
       }
@@ -210,7 +211,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         await notify(circleId, circle.memberIds, {
           type: 'plan',
           title: 'Your Family Plus trial has ended',
-          body: 'Your family is back on the Free plan. You can start Family Plus again anytime from Choose a Plan (pilot mode).',
+          body: 'Your family is back on the Free plan. You can try Family Plus again in Choose a Plan.',
           url: '/settings/plan',
         }).catch(() => {});
       }

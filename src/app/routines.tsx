@@ -75,7 +75,9 @@ export default function Routines() {
     const forWho = routine.assigneeName ? t("For {0}", [routine.assigneeId === me.uid ? 'you' : routine.assigneeName]) : t("Anyone");
     const who = routine.time ? t("Every day at {0} · {1}", [formatTime(routine.time), forWho]) : forWho;
     const doneBy = done
-      ? t("Done by {0} {1}", [routine.doneBy === me.uid ? 'you' : routine.doneByName, relativeTime(routine.doneAt?.toDate())])
+      ? routine.doneBy === me.uid
+        ? t("Done by you {0}", [relativeTime(routine.doneAt?.toDate())])
+        : t("Done by {0} {1}", [routine.doneByName ?? '', relativeTime(routine.doneAt?.toDate())])
       : who;
     return (
       <Card style={done ? { backgroundColor: colors.primarySoft, borderColor: colors.primary } : undefined}>

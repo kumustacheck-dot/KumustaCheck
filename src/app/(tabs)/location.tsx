@@ -194,7 +194,7 @@ export default function LocationScreen() {
 
       {incoming.map((r) => (
         <Card key={r.id} style={{ borderColor: colors.primary, borderWidth: 2 }}>
-          <Text style={[styles.body, { fontWeight: '700' }]}>{r.fromName} {t("asked for your location")}</Text>
+          <Text style={[styles.body, { fontWeight: '700' }]}>{t("{0} asked for your location", [r.fromName])}</Text>
           <Body muted>{t("Sent")}{' '}{relativeTime(r.createdAt?.toDate())}. Your location is sent once and not tracked.</Body>
           <Row>
             <Button title={t("Decline")} variant="secondary" onPress={() => respond(r, false)} style={{ flex: 1 }} />

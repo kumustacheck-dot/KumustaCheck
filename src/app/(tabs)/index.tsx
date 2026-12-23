@@ -98,13 +98,13 @@ export default function Home() {
           key={s.id}
           onPress={() => router.push({ pathname: '/sos', params: { id: s.id } })}
           accessibilityRole="button"
-          accessibilityLabel={t("SOS from {0}. Tap to see details.", [s.uid === me.uid ? 'you' : s.displayName])}
+          accessibilityLabel={s.uid === me.uid ? t("Your SOS. Tap to see details.") : t("SOS from {0}. Tap to see details.", [s.displayName])}
           style={{ backgroundColor: colors.danger, borderRadius: radius.lg, padding: space.md, gap: space.xs }}
         >
           <Row>
             <Ionicons name="warning" size={28} color={colors.white} />
             <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800', flex: 1 }}>
-              {t("SOS from")}{' '}{s.uid === me.uid ? 'you' : s.displayName}
+              {s.uid === me.uid ? t("Your SOS") : t("SOS from {0}", [s.displayName])}
             </Text>
           </Row>
           <Text style={{ color: colors.white, fontSize: font.body }}>
@@ -213,7 +213,7 @@ export default function Home() {
                 ]}
               >
                 {r.title}
-                {r.assigneeName ? <Text style={styles.hint}> · {r.assigneeId === me.uid ? 'you' : r.assigneeName}</Text> : null}
+                {r.assigneeName ? <Text style={styles.hint}> · {r.assigneeId === me.uid ? t('you') : r.assigneeName}</Text> : null}
               </Text>
             </Pressable>
           );
@@ -222,8 +222,7 @@ export default function Home() {
 
       <LatestUpdatesCard />
       <ComingUpCard today={today} />
-      <FeatureGrid />
-
+      {/* Emergency help, then every feature (can be folded away). */}
       <Pressable
         onPress={() => router.push('/sos')}
         accessibilityRole="button"
@@ -237,13 +236,14 @@ export default function Home() {
           minHeight: 60,
           borderRadius: radius.lg,
           backgroundColor: colors.danger,
-          marginBottom: space.md,
           opacity: pressed ? 0.85 : 1,
         })}
       >
         <Ionicons name="warning" size={24} color={colors.white} />
         <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800' }}>{t("SOS – I need help")}</Text>
       </Pressable>
+      <FeatureGrid />
+      <View style={{ height: space.md }} />
     </Screen>
   );
 }

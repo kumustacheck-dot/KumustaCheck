@@ -35,7 +35,7 @@ export function familyPins(members: Member[], now: number): MapPin[] {
 /** One member's location: name, place ("Malate, Manila"), when, and their status. Opens in Maps. */
 function PinRow({ pin: p, myUid }: { pin: MapPin; myUid: string }) {
   const place = usePlaceName(p.point);
-  const when = p.live ? t("Live · {0}", [relativeTime(p.at) || 'now']) : t("Shared {0}", [relativeTime(p.at) || 'just now']);
+  const when = p.live ? t("Live · {0}", [relativeTime(p.at) || t('just now')]) : t("Shared {0}", [relativeTime(p.at) || t('just now')]);
   const name = p.member.uid === myUid ? t("You") : p.member.displayName;
   return (
     <Pressable
@@ -117,7 +117,7 @@ function FamilyMapView({ pins, myUid, height }: { pins: MapPin[]; myUid: string;
             key={p.member.uid}
             coordinate={{ latitude: p.point.latitude, longitude: p.point.longitude }}
             title={p.member.uid === myUid ? t("You") : p.member.displayName}
-            description={p.live ? t("Live · {0}", [relativeTime(p.at) || 'now']) : t("Shared {0}", [relativeTime(p.at)])}
+            description={p.live ? t("Live · {0}", [relativeTime(p.at) || t('just now')]) : t("Shared {0}", [relativeTime(p.at)])}
           >
             <View style={{ alignItems: 'center' }}>
               <View

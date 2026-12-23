@@ -239,7 +239,7 @@ function FamilyView({ report, smsCount, onOpen }: { report: FamilyReport; smsCou
         <Text style={styles.hint}>{t("Family check-in rate")}</Text>
         <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(report.rate)}</Text>
         <Text style={styles.hint}>
-          {report.checkIns} {t("check-ins ·")}{' '}{report.missed} missed
+          {t("{0} check-ins · {1} missed", [report.checkIns, report.missed])}
         </Text>
       </Card>
 
@@ -317,7 +317,7 @@ function MemberView({ r }: { r: MemberReport }) {
         <Text style={styles.heading}>{name}</Text>
         <Text style={{ fontSize: fs(44), fontWeight: '800', color: colors.text }}>{pct(r.rate)}</Text>
         <Text style={styles.hint}>
-          {t("checked in on")}{' '}{r.onTime + r.late} of {r.expected} day{r.expected === 1 ? '' : 's'}
+          {t("checked in on {0} of {1} days", [r.onTime + r.late, r.expected])}
         </Text>
       </Card>
 

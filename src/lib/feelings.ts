@@ -2,7 +2,7 @@ import { doc, serverTimestamp, updateDoc, writeBatch } from '@react-native-fireb
 import { localDate } from './dates';
 import { isTagalog } from './i18n';
 import { db } from './firebase';
-import { nameOf } from './names';
+import { nameOf, shortName } from './names';
 import { notify, othersIn } from './notify';
 import type { FeelingId, Member, MemberFeeling } from './types';
 
@@ -97,12 +97,14 @@ export async function setMyFeeling(circleId: string, me: Member, id: FeelingId) 
   );
   await batch.commit();
   if (!feeling.concern || before === id) return;
-  const name = nameOf(me);
+  const name = shortName(me);
+  // Notifications are shared, so they always use the English word.
+  const word = (FEELINGS_EN.find((f) => f.id === id) ?? feeling).label.toLowerCase();
   try {
     await notify(circleId, await othersIn(circleId, me.uid), {
       type: 'feeling',
-      title: `${name} is feeling ${feeling.label.toLowerCase()} today ${feeling.emoji}`,
-      body: `Maybe give ${name} a call to see how they're doing.`,
+      title: `${feeling.emoji} ${name} is feeling ${word} today`,
+      body: 'Maybe call to see how they are.',
       url: '/feelings',
       subjectUid: me.uid,
     });

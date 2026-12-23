@@ -125,7 +125,7 @@ export default function SmsSettings() {
       {outbox.data.map((sms) => (
         <View key={sms.id} style={{ gap: 4 }}>
           <Text style={styles.hint}>
-            {t("To")}{' '}{sms.toUid === me.uid ? 'you' : sms.toName} · {formatPhone(sms.to)} · {relativeTime(sms.createdAt?.toDate()) || t("just now")}
+            {sms.toUid === me.uid ? t("Sent to you") : t("Sent to {0}", [sms.toName])} · {formatPhone(sms.to)} · {relativeTime(sms.createdAt?.toDate()) || t("just now")}
           </Text>
           <View
             style={{

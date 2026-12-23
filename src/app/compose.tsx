@@ -74,12 +74,12 @@ export default function Compose() {
     <Screen>
       {isMoment && !unlimited && (
         <Body muted>
-          {t("Kumusta Moments this month:")}{' '}{used} of {MOMENTS_PER_MONTH}. Family Premium has unlimited Moments.
+          {t("Kumusta Moments this month: {0} of {1}. Family Premium has unlimited Moments.", [used, MOMENTS_PER_MONTH])}
         </Body>
       )}
       {limitReached ? (
         <ErrorText>
-          {t("Your family has used all")}{' '}{MOMENTS_PER_MONTH} {t("Kumusta Moments for this month. Switch to Family Premium for unlimited Moments, or post a text update.")}
+          {t("Your family has used all {0} Kumusta Moments for this month. Switch to Family Premium for unlimited Moments, or post a text update.", [MOMENTS_PER_MONTH])}
         </ErrorText>
       ) : (
         <>

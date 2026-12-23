@@ -1,6 +1,6 @@
 // Home dashboard sections: what the family has been up to, at a glance.
 // Each card reads live from Firestore and links to the full screen.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import type { Feature } from '../lib/plans';
 import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, CalendarEvent, Post, Trip } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
+import { readLocal, writeLocal } from '../lib/localStore';
 import { fs } from '../lib/textSize';
 import { t } from '../lib/i18n';
 
@@ -242,11 +243,44 @@ const TILES: Tile[] = [
 ];
 
 /** Shortcuts to every feature, with the plan label on the paid ones. */
+/** All features as tiles. Tap the heading to hide or show them; the choice is remembered on this phone. */
 export function FeatureGrid() {
   const { can, guard } = useFeatureGate();
+  const [hidden, setHidden] = useState(() => readLocal().featuresHidden === true);
+  function toggle() {
+    setHidden(!hidden);
+    writeLocal({ featuresHidden: !hidden });
+  }
   return (
     <View style={{ gap: space.sm }}>
-      <Text style={styles.heading}>{t("Everything in KumustaCheck")}</Text>
+      <Pressable
+        onPress={toggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: !hidden }}
+        accessibilityLabel={t("Everything in KumustaCheck")}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 48,
+          paddingHorizontal: space.md,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Row style={{ gap: space.sm, flex: 1 }}>
+          <Ionicons name="apps-outline" size={22} color={colors.primary} />
+          <Text style={[styles.heading, { flex: 1 }]}>{t("Everything in KumustaCheck")}</Text>
+        </Row>
+        <Row style={{ gap: 4 }}>
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: font.small }}>{hidden ? t("Show") : t("Hide")}</Text>
+          <Ionicons name={hidden ? 'chevron-down' : 'chevron-up'} size={20} color={colors.primary} />
+        </Row>
+      </Pressable>
+      {!hidden && (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {TILES.map((tile) => {
           const locked = tile.feature != null && !can(tile.feature);
@@ -279,6 +313,7 @@ export function FeatureGrid() {
           );
         })}
       </View>
+      )}
     </View>
   );
 }

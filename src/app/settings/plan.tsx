@@ -109,7 +109,7 @@ export default function Plans() {
             </View>
             {tooSmall && (
               <Text style={{ fontSize: font.small, color: colors.call }}>
-                {t("Your circle has")}{' '}{members.length} {t("members. This plan allows")}{' '}{plan.maxMembers}.
+                {t("Your circle has {0} members. This plan allows {1}.", [members.length, plan.maxMembers])}
               </Text>
             )}
           </Pressable>

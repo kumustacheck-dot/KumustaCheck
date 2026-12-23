@@ -37,7 +37,7 @@ export function UpdateBanner() {
       <Row style={{ alignItems: 'flex-start' }}>
         <Ionicons name="cloud-download-outline" size={28} color={colors.primaryDark} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.body, { fontWeight: '800', color: colors.primaryDark }]}>{t("New version")}{' '}{latest.version} {t("is ready")}</Text>
+          <Text style={[styles.body, { fontWeight: '800', color: colors.primaryDark }]}>{t("New version {0} is ready", [latest.version])}</Text>
           <Text style={styles.hint}>{latest.notes || t("Download it to keep getting the newest features and fixes.")}</Text>
         </View>
       </Row>

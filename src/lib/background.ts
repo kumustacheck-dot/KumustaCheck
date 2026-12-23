@@ -19,6 +19,7 @@ import {
   serverTimestamp,
   updateDoc,
 } from '@react-native-firebase/firestore';
+import { shortName } from './names';
 import { auth, db } from './firebase';
 import { type PlanId, hasFeature } from './plans';
 import { notify, othersIn } from './notify';
@@ -173,9 +174,9 @@ async function tellFamilySharingStopped(circleId: string, member: Member, what: 
       type: 'location_stopped',
       title:
         what === 'all'
-          ? `${member.displayName} stopped sharing their location`
-          : `${member.displayName} stopped sharing their live location`,
-      body: what === 'all' ? 'Their location is no longer shown. You can ask for it or call them.' : 'Their live location is no longer shown.',
+          ? `${shortName(member)} stopped sharing location`
+          : `${shortName(member)} stopped live location`,
+      body: what === 'all' ? 'You can ask for it or call.' : 'Live location is off.',
       url: '/location',
       subjectUid: member.uid,
     });
@@ -271,8 +272,8 @@ export async function startTrip(
   });
   await notify(circleId, notifyUids, {
     type: 'trip',
-    title: `${me.displayName} is on the way 🚗`,
-    body: `${me.displayName} is heading to ${place.name}. You'll be told when they arrive.`,
+    title: `🚗 ${shortName(me)} is on the way to ${place.name}`,
+    body: "You'll be told when they arrive.",
     url: '/safe-arrival',
     subjectUid: me.uid,
   }).catch(() => {});
@@ -301,12 +302,10 @@ export async function finishTrip(circleId: string, tripId: string, status: 'arri
   const arrived = status === 'arrived';
   await notify(circleId, trip.notifyUids ?? [], {
     type: 'trip',
-    title: arrived ? `${trip.displayName} arrived safely ✅` : `${trip.displayName} cancelled their trip`,
-    body: arrived
-      ? `${trip.displayName} has arrived at ${trip.destinationName}.`
-      : `${trip.displayName} is no longer heading to ${trip.destinationName}.`,
+    title: arrived ? `✅ ${shortName(trip)} arrived at ${trip.destinationName}` : `${shortName(trip)} cancelled the trip`,
+    body: arrived ? 'Arrived safely.' : `No longer going to ${trip.destinationName}.`,
     url: '/safe-arrival',
     subjectUid: trip.uid,
-    sms: arrived ? `${trip.displayName} arrived safely at ${trip.destinationName}.` : undefined,
+    sms: arrived ? `${shortName(trip)} arrived safely at ${trip.destinationName}.` : undefined,
   }).catch(() => {});
 }

@@ -14,6 +14,8 @@ export interface LocalState {
   batteryGuideDone?: boolean;
   /** The newer app version whose banner was dismissed with "Later". */
   dismissedUpdate?: string;
+  /** Home: the "Everything in KumustaCheck" list is folded away. */
+  featuresHidden?: boolean;
 }
 
 const FILE_NAME = 'local-state.json';

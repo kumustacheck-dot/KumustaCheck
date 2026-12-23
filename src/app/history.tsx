@@ -81,7 +81,9 @@ export default function History() {
       ) : (
         <Card>
           <Heading>
-            {person?.uid === me.uid ? t("You") : person?.displayName} {t("checked in")}{' '}{okCount} {t("of the last")}{' '}{days} days
+            {person?.uid === me.uid
+              ? t("You checked in {0} of the last {1} days", [okCount, days])
+              : t("{0} checked in {1} of the last {2} days", [person?.displayName ?? '', okCount, days])}
           </Heading>
           {rows.map(({ date, checkIn }) => (
             <Row key={date} style={{ paddingVertical: space.sm }}>
