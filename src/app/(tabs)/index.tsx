@@ -156,8 +156,6 @@ export default function Home() {
         </Pressable>
       </Card>
 
-      <AlertsStatus />
-
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={styles.heading}>{t("Family today")}</Text>
@@ -222,7 +220,8 @@ export default function Home() {
 
       <LatestUpdatesCard />
       <ComingUpCard today={today} />
-      {/* Emergency help, then every feature (can be folded away). */}
+      {/* Every feature (can be folded away), then emergency help, then whether alerts reach this phone. */}
+      <FeatureGrid />
       <Pressable
         onPress={() => router.push('/sos')}
         accessibilityRole="button"
@@ -242,7 +241,7 @@ export default function Home() {
         <Ionicons name="warning" size={24} color={colors.white} />
         <Text style={{ color: colors.white, fontSize: font.large, fontWeight: '800' }}>{t("SOS – I need help")}</Text>
       </Pressable>
-      <FeatureGrid />
+      <AlertsStatus />
       <View style={{ height: space.md }} />
     </Screen>
   );
