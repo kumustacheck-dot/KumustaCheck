@@ -264,6 +264,7 @@ export function FeatureGrid() {
           justifyContent: 'space-between',
           minHeight: 48,
           paddingHorizontal: space.md,
+          paddingVertical: space.sm,
           borderRadius: radius.md,
           borderWidth: 1,
           borderColor: colors.border,
