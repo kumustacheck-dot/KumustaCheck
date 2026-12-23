@@ -20,6 +20,7 @@ import { useLiveQuery } from '../lib/useLiveQuery';
 import { readLocal, writeLocal } from '../lib/localStore';
 import { fs } from '../lib/textSize';
 import { t } from '../lib/i18n';
+import { tidyNotice } from '../lib/noticeText';
 
 /** Card title with an optional "See all" link on the right. */
 function CardHeader({ icon, title, badge, linkLabel = t("See all"), href }: {
@@ -47,7 +48,7 @@ function CardHeader({ icon, title, badge, linkLabel = t("See all"), href }: {
 
 /** The latest alerts and family activity from my notifications inbox. */
 export function AlertsCard() {
-  const { user } = useCircle();
+  const { user, members } = useCircle();
   const items = useLiveQuery<AppNotification>(
     query(collection(db, 'users', user.uid, 'notifications'), orderBy('createdAt', 'desc'), limit(4)),
     `home-notifications:${user.uid}`,
@@ -66,12 +67,13 @@ export function AlertsCard() {
       )}
       {items.data.map((n) => {
         const look = NOTICE_LOOK[n.type] ?? NOTICE_LOOK.circle;
+        const words = tidyNotice(n, members);
         return (
           <Pressable
             key={n.id}
             onPress={() => router.push((n.url || '/notifications') as Href)}
             accessibilityRole="button"
-            accessibilityLabel={`${n.read ? '' : t("New. ")}${n.title}. ${n.body}`}
+            accessibilityLabel={`${n.read ? '' : t("New. ")}${words.title}. ${words.body}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}
           >
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -80,7 +82,7 @@ export function AlertsCard() {
             <View style={{ flex: 1 }}>
               <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                 <Text style={[styles.body, { fontWeight: n.read ? '600' : '800', flexShrink: 1 }]} numberOfLines={2}>
-                  {n.title}
+                  {words.title}
                 </Text>
                 {look.plan && <PlanBadge plan={look.plan} />}
               </Row>

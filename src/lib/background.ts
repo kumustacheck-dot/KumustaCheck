@@ -176,7 +176,7 @@ async function tellFamilySharingStopped(circleId: string, member: Member, what: 
         what === 'all'
           ? `${shortName(member)} stopped sharing location`
           : `${shortName(member)} stopped live location`,
-      body: what === 'all' ? 'You can ask for it or call.' : 'Live location is off.',
+      body: '',
       url: '/location',
       subjectUid: member.uid,
     });
@@ -273,7 +273,7 @@ export async function startTrip(
   await notify(circleId, notifyUids, {
     type: 'trip',
     title: `🚗 ${shortName(me)} is on the way to ${place.name}`,
-    body: "You'll be told when they arrive.",
+    body: '',
     url: '/safe-arrival',
     subjectUid: me.uid,
   }).catch(() => {});
@@ -302,8 +302,10 @@ export async function finishTrip(circleId: string, tripId: string, status: 'arri
   const arrived = status === 'arrived';
   await notify(circleId, trip.notifyUids ?? [], {
     type: 'trip',
-    title: arrived ? `✅ ${shortName(trip)} arrived at ${trip.destinationName}` : `${shortName(trip)} cancelled the trip`,
-    body: arrived ? 'Arrived safely.' : `No longer going to ${trip.destinationName}.`,
+    title: arrived
+      ? `✅ ${shortName(trip)} arrived at ${trip.destinationName}`
+      : `${shortName(trip)} cancelled the trip to ${trip.destinationName}`,
+    body: '',
     url: '/safe-arrival',
     subjectUid: trip.uid,
     sms: arrived ? `${shortName(trip)} arrived safely at ${trip.destinationName}.` : undefined,

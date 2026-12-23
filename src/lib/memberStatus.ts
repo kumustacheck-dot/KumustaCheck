@@ -38,7 +38,7 @@ export async function setMyStatus(circleId: string, me: Member, status: { kind: 
       type: 'status',
       // Shared with the family, so not translated.
       title: status.kind === 'at' ? `${shortName(me)} is at ${text}` : `${shortName(me)} is heading to ${text}`,
-      body: 'Tap to see the family.',
+      body: '',
       url: '/location',
       subjectUid: me.uid,
     });

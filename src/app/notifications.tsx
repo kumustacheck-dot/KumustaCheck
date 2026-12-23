@@ -15,6 +15,7 @@ import { colors, font, radius, space } from '../lib/theme';
 import type { AppNotification, Member } from '../lib/types';
 import { useLiveQuery } from '../lib/useLiveQuery';
 import { isTagalog, t } from '../lib/i18n';
+import { tidyNotice } from '../lib/noticeText';
 
 const LOOK = NOTICE_LOOK;
 
@@ -112,9 +113,10 @@ export default function Notifications() {
 }
 
 function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: string; subject: Member | undefined }) {
-  const { circle, me } = useCircle();
+  const { circle, me, members } = useCircle();
   const [busy, setBusy] = useState(false);
   const look = LOOK[item.type] ?? LOOK.circle;
+  const words = tidyNotice(item, members);
   const time = item.createdAt?.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) ?? '';
   const aboutSomeoneElse = subject != null && subject.uid !== uid;
   const needsFollowUp = item.type === 'missed_checkin' && aboutSomeoneElse && !item.handled;
@@ -138,7 +140,7 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
     <Pressable
       onPress={() => item.url && router.push(item.url as never)}
       accessibilityRole={item.url ? 'button' : undefined}
-      accessibilityLabel={`${item.read ? '' : t("New. ")}${item.title}. ${item.body}. ${time}`}
+      accessibilityLabel={`${item.read ? '' : t("New. ")}${words.title}. ${words.body ? `${words.body} ` : ''}${time}`}
       style={({ pressed }) => ({
         // New ones are tinted until the screen marks them read.
         backgroundColor: item.read ? colors.surface : colors.primarySoft,
@@ -153,10 +155,10 @@ function NotificationRow({ item, uid, subject }: { item: AppNotification; uid: s
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-            <Text style={[styles.body, { fontWeight: '700', flexShrink: 1 }]}>{item.title}</Text>
+            <Text style={[styles.body, { fontWeight: '700', flexShrink: 1 }]}>{words.title}</Text>
             {look.plan && <PlanBadge plan={look.plan} />}
           </Row>
-          {item.body ? <Text style={[styles.body, { fontSize: font.small + 1 }]}>{item.body}</Text> : null}
+          {words.body ? <Text style={[styles.body, { fontSize: font.small + 1 }]}>{words.body}</Text> : null}
           <Text style={styles.hint}>{time}</Text>
           {(needsFollowUp || isSos) && subject && (
             <Row style={{ gap: space.sm, marginTop: space.xs, flexWrap: 'wrap' }}>

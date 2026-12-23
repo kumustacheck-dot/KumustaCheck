@@ -109,7 +109,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
       await notify(circleId, others(m.uid), {
         type: 'missed_checkin',
         title: `${shortName(m)} hasn't checked in today`,
-        body: `Was due at ${formatTime(m.checkInTime)}. Please call to make sure they're okay.`,
+        body: `Was due at ${formatTime(m.checkInTime)}.`,
         url: '/',
         channel: 'sos',
         subjectUid: m.uid,
@@ -141,7 +141,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         await notify(circleId, others(m.uid), {
           type: 'smart_alert',
           title: `⚠️ Still no word from ${shortName(m)}`,
-          body: 'No one has followed up yet. Please call now, then tap "I checked on".',
+          body: 'No one has followed up yet.',
           url: '/notifications',
           channel: 'sos',
           subjectUid: m.uid,
@@ -160,7 +160,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         await notify(circleId, others(s.uid), {
           type: 'smart_alert',
           title: `🚨 ${shortName(s)}'s SOS is still open`,
-          body: 'No one has marked them safe yet. Please call now.',
+          body: '',
           url: `/sos?id=${d.id}`,
           channel: 'sos',
           subjectUid: s.uid,
@@ -184,7 +184,7 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         await notify(circleId, notifyUids, {
           type: 'smart_alert',
           title: `⏰ ${shortName(t)} hasn't reached ${t.destinationName} yet`,
-          body: "Expected there by now. Please call to check they're okay.",
+          body: 'Expected there by now.',
           url: '/safe-arrival',
           channel: 'sos',
           subjectUid: t.uid,
