@@ -840,6 +840,7 @@ export const TL: Record<string, string> = {
   "• Your check-in time and the times you checked in": "• Ang oras ng check-in mo at ang mga oras na nag-check in ka",
   "• Your name, mobile number (so family can call you) and email": "• Ang pangalan mo, mobile number (para matawagan ka ng pamilya) at email",
   // Text sizes (shown in the ☰ menu and on the Text size screen)
+  "Small": "Maliit",
   "Normal": "Karaniwan",
   "Large": "Malaki",
   "Extra large": "Pinakamalaki",

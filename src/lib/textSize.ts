@@ -1,4 +1,4 @@
-// "Bigger text" setting, for older family members. The choice is saved in a
+// Text size setting: smaller for more on screen, bigger for older family members. The choice is saved in a
 // tiny file on the phone and read synchronously when the app starts, so every
 // screen (and every style sheet) is built at the chosen size from the first
 // frame. Changing it restarts the app.
@@ -7,9 +7,10 @@
 
 import { File, Paths } from 'expo-file-system';
 
-export type TextSizeId = 'normal' | 'large' | 'xlarge';
+export type TextSizeId = 'small' | 'normal' | 'large' | 'xlarge';
 
 export const TEXT_SIZES: { id: TextSizeId; label: string; tagalog: string; scale: number }[] = [
+  { id: 'small', label: 'Small', tagalog: 'Maliit', scale: 0.88 },
   { id: 'normal', label: 'Normal', tagalog: 'Karaniwan', scale: 1 },
   { id: 'large', label: 'Large', tagalog: 'Malaki', scale: 1.15 },
   { id: 'xlarge', label: 'Extra large', tagalog: 'Pinakamalaki', scale: 1.3 },

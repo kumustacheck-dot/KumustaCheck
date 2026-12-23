@@ -31,7 +31,7 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
 | Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, then the **SOS** button and **Everything in KumustaCheck** (feature shortcuts), which folds away with **Hide / Show** (remembered on the phone) | All |
 | **Language: English or Tagalog** (☰ menu → Language · Wika): the whole app in Tagalog, including feelings ("Masaya · Happy") and dates. The choice is per phone; notifications sent to others and PDF reports stay in English | All |
-| **Text size** (☰ menu → Text size): Normal, Large or Extra large for the whole app, per phone | All |
+| **Text size** (☰ menu → Text size): Small, Normal, Large or Extra large for the whole app, per phone | All |
 | **Keep alerts working** (☰ menu): a step-by-step battery guide: Battery → Unrestricted; auto-start steps for every common Android brand (Tecno, Infinix, itel, Samsung, Xiaomi, Redmi, POCO, OPPO, realme, vivo, iQOO, Huawei, Honor, OnePlus, Pixel and others), with the phone's own brand shown first; and locking the app in recent apps. Home shows "Alerts are on · checked X ago", or an orange card when the guide isn't done or background checks seem paused | All |
 | New-version banner on Home when a newer APK is listed in `latest-apk.json` (see Over-the-air updates) | All |
 | **Emotion Tracker** (Feelings tab): one tap on a big face (Happy, Okay, Grateful, Tired, Sad, Worried, Angry, Sick, each with a Filipino word); an optional note (like a diary line), and the family's feelings today. Sad, Worried, Angry and Sick notify the family and show a **Call** button | All |
