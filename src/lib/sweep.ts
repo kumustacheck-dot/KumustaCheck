@@ -25,6 +25,7 @@ import {
 import { auth, db } from './firebase';
 import { formatTime, localDate, localMinutes, parseTime } from './dates';
 import { loadMembers, notify } from './notify';
+import { writeLocal } from './localStore';
 import { hasFeature, type PlanId } from './plans';
 import { MISSED_GRACE_MINUTES } from './status';
 import type { Circle, Member } from './types';
@@ -224,6 +225,8 @@ export async function runSweep(circleId: string, force = false): Promise<void> {
         if (won) await sendWeeklyPulse(circleId, circle.memberIds, nowMs).catch(() => {});
       }
     }
+    // Shown on Home as "Alerts checked … ago".
+    writeLocal({ lastCheckAt: Date.now() });
   } catch (e) {
     console.warn('Family sweep failed', e);
   } finally {
@@ -281,7 +284,11 @@ TaskManager.defineTask(SWEEP_TASK, async () => {
     const uid = await signedInUid();
     if (!uid) return BackgroundTask.BackgroundTaskResult.Success;
     const circleId: string | undefined = (await getDoc(doc(db, 'users', uid))).data()?.circleId;
-    if (circleId) await runSweep(circleId, true);
+    if (circleId) {
+      await runSweep(circleId, true);
+      // Proof that Android lets the app run with the screen off (see the battery guide).
+      writeLocal({ lastBackgroundCheckAt: Date.now() });
+    }
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

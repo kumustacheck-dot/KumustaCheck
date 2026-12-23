@@ -41,6 +41,13 @@ export default function More() {
         <ListItem icon="notifications-outline" title="Notifications" onPress={() => router.push('/notifications')} />
         <Divider />
         <ListItem
+          icon="battery-charging-outline"
+          title="Keep alerts working"
+          subtitle="Battery settings for this phone"
+          onPress={() => router.push('/settings/background')}
+        />
+        <Divider />
+        <ListItem
           icon="text-outline"
           title="Text size"
           subtitle={TEXT_SIZES.find((s) => s.id === currentTextSize)?.label}

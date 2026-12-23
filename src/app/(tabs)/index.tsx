@@ -8,6 +8,7 @@ import { Body, Card, ErrorText, Row, Screen, styles } from '../../components/ui'
 import { MemberStatusRow } from '../../components/family';
 import { AlertsCard, ComingUpCard, FeatureGrid, LatestUpdatesCard, OnTheWayCard } from '../../components/dashboard';
 import { HeaderActions } from '../../components/HeaderBell';
+import { AlertsStatus, UpdateBanner } from '../../components/appHealth';
 import { useCircle } from '../../context/SessionContext';
 import { checkIn, setRoutineDone } from '../../lib/api';
 import { db } from '../../lib/firebase';
@@ -89,6 +90,8 @@ export default function Home() {
         <Body muted>Kumusta ka today? Let your family know.</Body>
       </View>
 
+      <UpdateBanner />
+
       {activeSos.map((s) => (
         <Pressable
           key={s.id}
@@ -151,6 +154,8 @@ export default function Home() {
           </Row>
         </Pressable>
       </Card>
+
+      <AlertsStatus />
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
