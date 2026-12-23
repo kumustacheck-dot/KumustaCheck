@@ -29,7 +29,7 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | Sign-in: email & password, Google, phone (SMS); a mobile number on every profile | All |
 | Nickname ("Lola", "Kuya Ben"), set in My profile: shown to the family, in the Home greeting and used for @mentions | All |
 | Family circle: create, invite code, join, leave; member limits 2 / 4 / 6 / 10 | All |
-| Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up, then the **SOS** button and **Everything in KumustaCheck** (feature shortcuts), which folds away with **Hide / Show** (remembered on the phone) | All |
+| Home dashboard: today's check-ins and feelings, alerts and activity, who is on the way, family updates, what's coming up; then **Everything in KumustaCheck** (feature shortcuts, which fold away with **Hide / Show**, remembered on the phone), the **SOS** button below it, and the alerts status ("Alerts are on · checked X ago") at the very bottom | All |
 | **Language: English or Tagalog** (☰ menu → Language · Wika): the whole app in Tagalog, including feelings ("Masaya · Happy") and dates. The choice is per phone; notifications sent to others and PDF reports stay in English | All |
 | **Text size** (☰ menu → Text size): Small, Normal, Large or Extra large for the whole app, per phone | All |
 | **Keep alerts working** (☰ menu): a step-by-step battery guide: Battery → Unrestricted; auto-start steps for every common Android brand (Tecno, Infinix, itel, Samsung, Xiaomi, Redmi, POCO, OPPO, realme, vivo, iQOO, Huawei, Honor, OnePlus, Pixel and others), with the phone's own brand shown first; and locking the app in recent apps. Home shows "Alerts are on · checked X ago", or an orange card when the guide isn't done or background checks seem paused | All |
@@ -44,7 +44,7 @@ Plans follow Chapter 1, Table 1.1. **Pilot mode:** there is no payment gateway. 
 | **@mentions** on Updates: tap a family member's name to mention them (tap again to remove); the name is highlighted and they get a "mentioned you" notification. Also in photo and voice captions (Basic) and comments (Basic) | Free |
 | Location in words: place names instead of coordinates, an optional note, and an "I'm at / Heading to" status that lasts 12 hours | Free |
 | **Stop sharing my location**: one button turns off every kind of sharing and tells the family | Free |
-| Notifications (bell icon), grouped into one card per day (Today, Yesterday, then dates); short messages that use the nickname, or the first name if there is none. The ☰ menu next to the bell opens profile, family circle, plan and settings | Free |
+| Notifications (bell icon), grouped into one card per day (Today, Yesterday, then dates); short messages that use the nickname, or the first name if there is none, and no emojis (each card has its own icon). A second line appears only when it adds something, such as the due time, a place or who marked an SOS safe. Notifications saved with the older, longer wording are shown short too (`src/lib/noticeText.ts`). The ☰ menu next to the bell opens profile, family circle, plan and settings | Free |
 | Choose a Plan, pilot plan switcher and 30-day trial | — |
 | Kumusta Moments: photos (resized) and voice messages up to 90 s (30 a month; unlimited on Premium) | Basic |
 | Comments and reactions (hearts) | Basic |
