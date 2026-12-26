@@ -225,8 +225,47 @@ Each member picks a daily check-in time (in their own time zone) and gets a loca
 
 ## Known limitations
 
+**Platform and distribution**
+
+- Android only. No iOS build has been made or tested.
+- Not on Google Play yet: the app is installed from an APK link. Publishing needs Google's background-location declaration and a short demo video.
+- Over-the-air updates reach only phones on the same app version (now 1.2.0). Native changes need a new APK.
+
+**Alerts and reliability**
+
+- No server: a missed check-in is noticed only when some family phone runs a check. If every family phone is off, or the app is blocked from running in the background, the alert comes the next time someone opens the app.
+- Background checks run about every 15 minutes at best, so alerts are not exact to the minute.
+- Battery savers on some brands (e.g. Tecno/HiOS, Xiaomi) can delay or stop background checks. ☰ menu → Keep alerts working walks members through allowing them.
+- On the emulator, push notifications don't appear (the in-app inbox works). On real phones they do.
+
+**SMS and payment**
+
+- SMS is simulated: no real texts are sent. Real SMS needs a server (Blaze plan) and an SMS provider.
+- No payment gateway: plans and the 30-day trial are free switches during the pilot.
+
+**Location**
+
 - A stale last-known location can make a Safe Arrival trip "arrive" right after it starts.
-- Background checks depend on the phone allowing background tasks; some Android brands (e.g. HiOS) stop them aggressively. ☰ menu → Keep alerts working walks members through allowing it.
-- No iOS build has been made or tested.
+- Place names come from the phone's reverse geocoding, so their accuracy depends on the phone and the area.
+- The live family map needs a Google Maps key; without one, a list with "Open in Maps" links is shown.
+- Background location needs the member to choose "Allow all the time".
+
+**Media and storage**
+
+- Photos and voice messages are stored in Firestore (no Cloud Storage on Spark): photos are resized, each item stays under 1 MB, and voice messages are capped at 90 seconds.
+- The Spark plan quotas (see above) suit a pilot, not a large number of families.
+
+**Language**
+
+- Tagalog covers the app's own text. Notifications, SMS and PDF reports stay in English, because the whole family receives the same text.
+- What people write (updates, notes, comments) is not translated.
+- Changing the language or text size restarts the app.
+
+**Other**
+
+- Voice check-in needs the phone's speech recognition (Google's speech service) and an internet connection.
+- Call 911 only opens the phone dialer; the app isn't connected to emergency services.
+- Support replies are written by hand in the Firebase console; there is no live chat.
+- Reports cover one month at a time.
 
 > KumustaCheck is a family notification tool, not an emergency or medical monitoring service.
